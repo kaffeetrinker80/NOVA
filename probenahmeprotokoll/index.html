@@ -191,6 +191,14 @@ footer a{color:#0f766e;text-decoration:none}
 .mstart .m2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mstart .m2 .btn{height:48px;border-radius:12px;font-size:14px}
 .btn.cap-open{background:var(--navy);border-color:var(--navy);color:#fff}
+.msec{font-family:Outfit;font-weight:600;color:var(--navy);font-size:15px;margin:18px 2px 8px;display:flex;flex-wrap:wrap;column-gap:10px;row-gap:2px;align-items:baseline}
+.msec small{font-family:"DM Sans";font-weight:600;color:var(--muted);font-size:12px}
+.mitem{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:13px;padding:11px 12px;margin-bottom:8px;cursor:pointer;font-family:inherit;color:var(--text)}
+.mitem:active{background:var(--teal-soft)}
+.mitem .ln{font-family:Outfit;font-weight:700;color:#0f766e;min-width:44px}
+.mitem .lt{flex:1;min-width:0;font-size:14px;line-height:1.3}
+.mitem .lt small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.mitem .go{color:var(--muted);font-size:20px}
 @media (max-width:760px){
   .mstart{display:block}
   .hwrap{padding:8px 12px;gap:8px}
@@ -200,7 +208,9 @@ footer a{color:#0f766e;text-decoration:none}
   .modeswitch button{flex:1}
   #kzBtn{display:none}
   main{padding:12px 10px 40px}
-  .bulk,.rows,.actionbar,.toolbar,#numPrev{display:none!important}
+  .bulk,.rows,.actionbar,.toolbar,#numPrev,#kopfCard{display:none!important}
+  #stellenCard{display:none}
+  header.app{position:static}
   .card .chead{padding:10px 14px}
   .dropzone{padding:12px}
   .kgrid,.kgrid2{padding:12px}
@@ -323,6 +333,7 @@ footer a{color:#0f766e;text-decoration:none}
       <button class="btn" id="mOpen">📂 Auftrag öffnen</button>
       <button class="btn" id="mSave">💾 Speichern</button>
     </div>
+    <div id="mList"></div>
   </section>
   <div class="tplwarn hide" id="tplWarn">
     <span>⚠</span><span id="tplWarnText"></span>
@@ -360,7 +371,7 @@ footer a{color:#0f766e;text-decoration:none}
     <div class="radios"><span class="lbl">Übergabe an das Labor</span><div class="seg" data-seg="uebergabe"></div></div>
   </details>
 
-  <section class="card">
+  <section class="card" id="stellenCard">
     <div class="chead">
       <h2>Entnahmestellen <span class="muted" id="cnt"></span></h2>
       <span class="numprev" id="numPrev"></span>
@@ -420,7 +431,7 @@ footer a{color:#0f766e;text-decoration:none}
 
 <script>
 "use strict";
-const APP = { name: "Probenahmeprotokoll-Generator", version: "2.0.1", mail: "cryptopower@outlook.de" };
+const APP = { name: "Probenahmeprotokoll-Generator", version: "2.0.3", mail: "cryptopower@outlook.de" };
 const LS_KEY = "fb030gen.state.v1", LS_SET = "fb030gen.settings.v1";
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const XMLNS_XML = "http://www.w3.org/XML/1998/namespace";
@@ -673,12 +684,24 @@ function setSdtText(sdt, text, isList = true) {
   let ts = kids(keep, "t"); if (!ts.length) { const t = wEl(keep.ownerDocument, "t"); keep.appendChild(t); ts = [t]; }
   ts.slice(1).forEach(t => keep.removeChild(t)); ts[0].textContent = text;
 }
+// Kopfwerte einheitlich: Arial 10 pt fett (Probenehmer, Datum, Auftragsnummer)
+function styleRunsArial10b(runs) {
+  for (const r of runs) {
+    const doc = r.ownerDocument; let rpr = kids(r, "rPr")[0];
+    if (!rpr) { rpr = wEl(doc, "rPr"); r.insertBefore(rpr, r.firstChild); }
+    for (const t of ["rStyle", "color"]) kids(rpr, t).forEach(e => rpr.removeChild(e));
+    let f = kids(rpr, "rFonts")[0]; if (!f) f = insertOrdered(rpr, wEl(doc, "rFonts"), RPR_ORDER);
+    for (const a of ["ascii", "hAnsi", "cs"]) f.setAttributeNS(W, "w:" + a, "Arial");
+    for (const t of ["b", "bCs"]) if (!kids(rpr, t)[0]) insertOrdered(rpr, wEl(doc, t), RPR_ORDER);
+    for (const t of ["sz", "szCs"]) { let e = kids(rpr, t)[0]; if (!e) e = insertOrdered(rpr, wEl(doc, t), RPR_ORDER); e.setAttributeNS(W, "w:val", "20"); }
+  }
+}
 function setAfterColon(tc, value) {
   const p = kids(tc, "p")[0], runs = kids(p, "r"), idx = runs.findIndex(r => pText(r).includes(":"));
   if (idx < 0) return;
   const lrpr = kids(runs[idx], "rPr")[0];
   runs.slice(idx + 1).forEach(r => p.removeChild(r)); kids(p, "proofErr").forEach(e => p.removeChild(e));
-  if (value) p.appendChild(makeRun(tc.ownerDocument, (/\s$/.test(pText(runs[idx])) ? "" : " ") + value, lrpr, true, 20));
+  if (value) { const r = makeRun(tc.ownerDocument, (/\s$/.test(pText(runs[idx])) ? "" : " ") + value, lrpr, true, 20); p.appendChild(r); styleRunsArial10b([r]); }
 }
 function markerOptions(p) {
   const ts = all(p, "t"); let full = "";
@@ -874,10 +897,13 @@ async function buildDocx(mode, kopf, rows) {
     setSdtText(sdt, kopf.gebaeude);
   }
   if ((tc = labelTc(head, "Auftragsnummer"))) setAfterColon(tc, kopf.auftragsnr);
-  setSdtText(findSdt(head, "Probenehmer"), kopf.probenehmer);
+  const psdt = findSdt(head, "Probenehmer");
+  setSdtText(psdt, kopf.probenehmer);
+  if (psdt && kopf.probenehmer) styleRunsArial10b(all(kids(psdt, "sdtContent")[0], "r"));
   const dsdt = findSdt(head, null, true);
   if (dsdt) {
     setSdtText(dsdt, kopf.datum ? kopf.datum.split("-").reverse().join(".") : "", false);
+    if (kopf.datum) styleRunsArial10b(all(kids(dsdt, "sdtContent")[0], "r"));
     const de = kids(kids(dsdt, "sdtPr")[0], "date")[0];
     if (de && kopf.datum) de.setAttributeNS(W, "w:fullDate", kopf.datum + "T00:00:00Z");
   }
@@ -1261,6 +1287,7 @@ function updateInfo() {
   $("#mInfo").innerHTML = n ? `<b>${esc((k.objekt || "ohne Objekt").split("\n")[0])}</b><br>${M().label} · ${n} Stellen · <b>${done}</b> fertig${k.auftragsnr ? " · Auftrag " + esc(k.auftragsnr) : ""}${unsaved() ? `<br><span style="color:var(--warn);font-weight:700">● Änderungen noch nicht gespeichert</span>` : ""}`
     : "Noch kein Auftrag geladen. Im Büro vorbereitete Datei (z. B. <b>26-1561-legionellen.json</b>) aus OneDrive öffnen – oder einfach mit leerer Liste starten.";
   $("#mCap").textContent = n ? (done ? "📱 Erfassung fortsetzen" : "📱 Erfassung starten") : "📱 Neue Erfassung starten";
+  renderMList();
 }
 
 // ---------------------------------------------------------------- Ereignisse: Zeilen
@@ -1588,6 +1615,32 @@ function allIssues() {
     ...state.rows.flatMap((r, i) => rowIssues(r).map(x => ({ ...x, where: r.probennr || `Stelle ${i + 1}`, idx: i })))];
 }
 
+// Startseite am Handy: Kopf und jede Stelle direkt antippbar → Erfassung genau dort öffnen
+let mListTimer = null;
+function renderMList() {
+  clearTimeout(mListTimer);
+  mListTimer = setTimeout(() => {
+    const el = $("#mList"); if (!el) return;
+    if (!matchMedia("(max-width:760px)").matches) { el.innerHTML = ""; return; }
+    const k = state.kopf, ki = kopfIssues().filter(x => x.lvl === "err");
+    const dat = k.datum ? k.datum.split("-").reverse().join(".") : "";
+    let h = `<div class="msec">Kopfdaten</div>
+      <button class="mitem" data-mgo="kopf"><span class="lt">${esc(k.probenehmer || "Probenehmer fehlt")}${dat ? " · " + esc(dat) : ""}${k.auftragsnr ? " · " + esc(k.auftragsnr) : ""}
+        <small>${ki.length ? `<span style="color:var(--err)">fehlt: ${esc(ki.map(x => x.txt.replace(/^Kreuz /, "")).join(", "))}</span>` : `<span style="color:var(--ok)">vollständig</span>`}</small></span><span>${ki.length ? "⚠️" : "✅"}</span><span class="go">›</span></button>`;
+    if (state.rows.length) {
+      const nDone = state.rows.filter(x => !rowIssues(x).some(y => y.lvl === "err")).length;
+      h += `<div class="msec">Entnahmestellen <small>${nDone} von ${state.rows.length} fertig · antippen zum Bearbeiten</small></div>` + state.rows.map((r, i) => {
+        const e = rowIssues(r).filter(x => x.lvl === "err").length;
+        const vals = M().meas.filter(([f]) => f !== "uhrzeit" && r[f]).map(([f]) => r[f]).join(" / ");
+        return `<button class="mitem" data-mgo="${i}"><span class="ln">${esc(r.probennr || i + 1)}</span><span class="lt">${esc(r.stelle || "(ohne Bezeichnung)")}
+          <small>${r.uhrzeit ? esc(r.uhrzeit) + " Uhr · " : ""}${vals ? esc(vals) + " · " : ""}${e ? `<span style="color:var(--err)">${e} offen</span>` : `<span style="color:var(--ok)">vollständig</span>`}</small></span><span>${e ? "⚠️" : "✅"}</span><span class="go">›</span></button>`;
+      }).join("");
+    }
+    el.innerHTML = h;
+  }, 60);
+}
+addEventListener("resize", () => renderMList());
+
 // ---------------------------------------------------------------- Erfassung am Handy
 let capIdx = 0, capSheet = null, wakeLock = null;
 const capOpen = () => !$("#cap").classList.contains("hide");
@@ -1596,9 +1649,10 @@ async function keepAwake(on) {
         else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (e) {}
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && capOpen()) keepAwake(true); });
-function openCapture(i) {
+let sheetReturnMain = false;
+function openCapture(i, kopfOnly) {
   if (!state.kopf.datum) { state.kopf.datum = todayIso(); renderKopf(); toast("Probenahmedatum auf heute gesetzt"); }
-  if (!state.rows.length) { state.rows.push(newRow({ zweck: state.mode === "fb030" ? "B" : "" })); assignNumbers(false); }
+  if (!state.rows.length && !kopfOnly) { state.rows.push(newRow({ zweck: state.mode === "fb030" ? "B" : "" })); assignNumbers(false); }
   save();
   capIdx = Math.max(0, Math.min(state.rows.length - 1, i ?? firstOpen()));
   $("#cap").classList.remove("hide"); document.body.style.overflow = "hidden";
@@ -1612,7 +1666,7 @@ function closeCaptureNow() {
   keepAwake(false); renderAll();
 }
 window.addEventListener("popstate", () => {
-  if (capSheet) closeSheetNow();
+  if (capSheet) { const ret = sheetReturnMain; sheetReturnMain = false; closeSheetNow(); if (ret) history.back(); }
   else if (capOpen()) closeCaptureNow();
 });
 const capVal = v => esc(v ?? "");
@@ -1826,6 +1880,10 @@ $("#sheetBody").addEventListener("click", e => {
 $("#capBtn").addEventListener("click", () => openCapture());
 $("#mCap").addEventListener("click", () => openCapture());
 $("#mOpen").addEventListener("click", () => $("#fileJson").click());
+$("#mList").addEventListener("click", e => {
+  const b = e.target.closest("[data-mgo]"); if (!b) return;
+  if (b.dataset.mgo === "kopf") { openCapture(undefined, true); sheetReturnMain = true; openSheet("kopf"); } else openCapture(+b.dataset.mgo);
+});
 $("#mSave").addEventListener("click", () => { if (!state.rows.length) return toast("Noch nichts zu speichern.", "warn"); exportJson(); });
 
 // ---------------------------------------------------------------- Formblätter neben dem Tool (z. B. GitHub Pages)
