@@ -297,6 +297,20 @@ footer a{color:#0f766e;text-decoration:none}
 .kf .in{height:46px;font-size:16px;border-radius:11px}
 .kf .seg button{padding:9px 14px;font-size:14px}
 .sec{font-family:Outfit;font-weight:600;color:var(--navy);font-size:15px;margin:16px 2px 8px}
+.rv{cursor:pointer;padding:12px 14px}
+.rv.rv-open{border-left:4px solid #f59e0b}
+.rv-h{font-size:14.5px;font-weight:600;line-height:1.35;margin-bottom:8px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.rv-h .pn{font-family:Outfit;font-weight:700;color:#0f766e}
+.rv-h .rv-st{margin-left:auto}
+.rv-grid{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px}
+.rv-k{color:var(--muted);font-weight:600}
+.rv-v{font-weight:600;color:var(--text);min-width:0;overflow-wrap:anywhere}
+.rv-vals{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
+.rv-vals span{background:#f8fafc;border:1px solid var(--line);border-radius:9px;padding:4px 6px;text-align:center;font-size:14px}
+.rv-vals small{display:block;font-size:10.5px;color:var(--muted);font-weight:700;text-transform:uppercase}
+.rv-miss{color:var(--err);font-weight:700}
+.rv-alert{color:#92400e;background:#fde68a;border-radius:5px;padding:0 4px}
+.rv-x{font-size:12.5px;color:#334155;margin-top:8px;line-height:1.45}
 
 </style>
 </head>
@@ -333,6 +347,7 @@ footer a{color:#0f766e;text-decoration:none}
       <button class="btn" id="mOpen">📂 Auftrag öffnen</button>
       <button class="btn" id="mSave">💾 Speichern</button>
     </div>
+    <button class="btn mbig" id="mCheck" style="margin-top:10px;height:50px;font-size:15px">👁 Alles prüfen &amp; speichern</button>
     <div id="mList"></div>
   </section>
   <div class="tplwarn hide" id="tplWarn">
@@ -400,6 +415,7 @@ footer a{color:#0f766e;text-decoration:none}
     <button class="btn sm" id="expBtn" title="Auftrag als JSON speichern (Dateiname aus Auftragsnummer)">💾 Auftrag speichern</button>
     <button class="btn sm" id="impBtn">📂 Auftrag öffnen</button>
     <button class="btn sm danger" id="resetBtn">Neu beginnen</button>
+    <button class="btn" id="checkBtn" title="Kopf und alle Stellen auf einen Blick prüfen">👁 Alles prüfen</button>
     <button class="btn primary" id="genBtn">Formblatt erzeugen (.docx)</button>
   </div>
 </div>
@@ -431,8 +447,9 @@ footer a{color:#0f766e;text-decoration:none}
 
 <script>
 "use strict";
-const APP = { name: "Probenahmeprotokoll-Generator", version: "2.0.3", mail: "cryptopower@outlook.de" };
+const APP = { name: "Probenahmeprotokoll-Generator", version: "2.1.0", mail: "cryptopower@outlook.de" };
 const LS_KEY = "fb030gen.state.v1", LS_SET = "fb030gen.settings.v1";
+const LS_WS = mode => "fb030gen.ws." + mode;   // eigener Arbeitsbereich je Formblatt (Legionellen / Mibi-Chemie)
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const XMLNS_XML = "http://www.w3.org/XML/1998/namespace";
 
@@ -485,6 +502,12 @@ function newRow(p = {}) {
     ablauf: "", temp: "", konst: "", ph: "", lf: "", mibi: false, metalle: false, mibiExtra: "",
     vorort: null, bemerkung: "", ref: null }, p);
 }
+function normState(s) {
+  const st = Object.assign(emptyState(), s);
+  st.kopf = Object.assign(emptyKopf(), s.kopf || {});
+  st.rows = (s.rows || []).map(r => newRow(r));
+  return st;
+}
 function loadState() {
   try {
     const s = JSON.parse(localStorage.getItem(LS_KEY));
@@ -498,14 +521,49 @@ function loadState() {
   return emptyState();
 }
 let state = loadState();
+try { if (!localStorage.getItem(LS_WS(state.mode)) && hasData(state)) localStorage.setItem(LS_WS(state.mode), JSON.stringify(state)); } catch (e) {}
 let settings = (() => { try { return Object.assign({ kz: { ...DEFAULT_KZ } }, JSON.parse(localStorage.getItem(LS_SET)) || {}); } catch (e) { return { kz: { ...DEFAULT_KZ } }; } })();
 const templates = { fb030: null, fb031: null };
 let saveTimer = null;
 function save() {
   state.changedAt = Date.now();
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} }, 250);
+  saveTimer = setTimeout(persistNow, 250);
   updateInfo();
+}
+function persistNow() {
+  clearTimeout(saveTimer);
+  try { const j = JSON.stringify(state); localStorage.setItem(LS_KEY, j); localStorage.setItem(LS_WS(state.mode), j); } catch (e) {}
+}
+const hasData = st => st && (st.rows.length || String(st.kopf.objekt || "").trim() || String(st.kopf.auftraggeber || "").trim());
+function loadWs(mode) { try { const s = JSON.parse(localStorage.getItem(LS_WS(mode))); return s && s.rows ? normState(s) : null; } catch (e) { return null; } }
+async function switchWorkspace(mode, opt = {}) {
+  // Legionellen und Mibi/Chemie sind zwei getrennte Untersuchungen: jede hat ihren eigenen Kopf und ihre eigenen Stellen
+  if (mode === state.mode) return true;
+  const cur = state; persistNow();
+  let next = loadWs(mode);
+  if (!hasData(next)) {
+    const keep = { probenehmer: cur.kopf.probenehmer, datum: cur.kopf.datum, uebergabe: cur.kopf.uebergabe || "Kurierdienst" };
+    let kopf = { ...emptyKopf(), ...keep };
+    if (hasData(cur) && !opt.silent) {
+      const obj = (cur.kopf.objekt || "").split("\n")[0];
+      const nextK = Math.min(8, parseInt(cur.kopf.kunde || "1", 10) + 1);
+      const v = await modal(`${MODES[mode].label} – gleiches Objekt?`, `<p>Gehört die ${MODES[mode].label}-Probenahme zum selben Objekt / Auftrag${obj ? ` <b>${esc(obj)}</b>` : ""}?</p>
+        <p class="muted small"><b>Ja:</b> Kopf wird übernommen, Liste startet leer.<br><b>Nein:</b> leerer Kopf (Probenehmer, Datum, Übergabe bleiben), leere Liste.</p>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600"><input type="checkbox" id="wsBump"> bei „Nein“ als ${nextK}. Kunde des Tages zählen</label>`,
+        [{ label: "Abbrechen", value: null }, { label: "Nein, anderer Auftrag", value: bg => ({ same: false, bump: !!bg.querySelector("#wsBump")?.checked }) },
+         { label: "Ja, Kopf übernehmen", cls: "primary", value: () => ({ same: true }) }]);
+      if (!v) { setMode(state.mode, true); return false; }
+      if (v.same) kopf = JSON.parse(JSON.stringify(cur.kopf));
+      else kopf.kunde = v.bump ? String(nextK) : (cur.kopf.kunde || "1");
+    } else if (opt.sameKopf) kopf = JSON.parse(JSON.stringify(cur.kopf));
+    next = Object.assign(emptyState(), { mode, kopf, rows: [], source: null });
+  }
+  next.mode = mode; state = next;
+  persistNow(); setMode(mode, true); renderAll(true);
+  if (!opt.silent) toast(`${MODES[mode].label}: ${state.rows.length ? state.rows.length + " Stellen" : "leere Liste"}${state.kopf.objekt ? " · " + state.kopf.objekt.split("\n")[0] : ""}`);
+  if (capOpen()) { capIdx = 0; if (state.rows.length) renderCap(); else history.back(); }
+  return true;
 }
 const M = () => MODES[state.mode];
 const T = () => templates[state.mode];
@@ -1086,6 +1144,11 @@ async function importPdf(file) {
   const parser = PARSERS.find(p => p.detect(txt));
   const res = parser.parse(lines);
   if (!res.rows.length) { toast(`In „${file.name}“ wurden keine Entnahmestellen gefunden.`, "warn"); return; }
+  if (parser.mode && parser.mode !== state.mode) {
+    const sameObj = res.meta.objekt && state.kopf.objekt && state.kopf.objekt.trim() === res.meta.objekt.trim();
+    await switchWorkspace(parser.mode, { silent: true, sameKopf: sameObj });
+    toast(`Auf ${M().label} (${M().doc}) gewechselt`);
+  }
   let mode = "replace", bumpKunde = false;
   if (state.rows.length) {
     const nextK = Math.min(8, parseInt(state.kopf.kunde || "1", 10) + 1);
@@ -1099,7 +1162,6 @@ async function importPdf(file) {
     if (!choice) return;
     mode = choice.mode; bumpKunde = !!choice.bump;
   }
-  if (parser.mode && parser.mode !== state.mode) { setMode(parser.mode, true); toast(`Formblatt auf ${M().doc} (${M().label}) umgeschaltet`); }
   const newRows = res.rows.map(r => newRow({ stelle: r.stelle, zweck: r.zweck || "", wasserart: r.wasserart || "",
     mibi: !!r.mibi, metalle: !!r.metalle, mibiExtra: r.mibiExtra || "", ref: r.ref }));
   state.rows = mode === "append" ? state.rows.concat(newRows) : newRows;
@@ -1451,7 +1513,7 @@ $$("[data-k]").forEach(el => el.addEventListener(el.tagName === "SELECT" ? "chan
   if (k === "probenehmer" || k === "kunde") { if (assignNumbers(false)) renderRows(); renderNumPrev(); }
   save(); renderKopfSum();
 }));
-$("#modeSwitch").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset.mode !== state.mode) setMode(b.dataset.mode); });
+$("#modeSwitch").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset.mode !== state.mode) switchWorkspace(b.dataset.mode); });
 $("#numBtn").addEventListener("click", async () => {
   if (!state.kopf.probenehmer) { toast("Bitte zuerst im Kopf den Probenehmer wählen.", "warn"); $("#kopfCard").open = true; return; }
   const manual = state.rows.filter(r => !r.numAuto && r.probennr).length;
@@ -1517,13 +1579,14 @@ $("#fileJson").addEventListener("change", e => { const f = e.target.files[0]; e.
 async function importJson(f) {
   try {
     const d = JSON.parse(await f.text()); if (!Array.isArray(d.rows)) throw new Error("keine Stellen");
+    if (MODES[d.mode] && d.mode !== state.mode) await switchWorkspace(d.mode, { silent: true });
     if (unsaved() && state.rows.some(r => r.temp || r.uhrzeit)) {
       const v = await modal("Aktuelle Erfassung ersetzen?", `<p>Im Tool steht noch eine Erfassung mit ${state.rows.length} Stellen, die seit der letzten Änderung <b>nicht gespeichert</b> wurde.</p>`,
         [{ label: "Abbrechen", value: null }, { label: "Erst speichern", value: "save" }, { label: "Ersetzen", value: "go", cls: "primary" }]);
       if (!v) return; if (v === "save" && !(await exportJson())) return;
     }
     state = Object.assign(emptyState(), { mode: MODES[d.mode] ? d.mode : state.mode, kopf: Object.assign(emptyKopf(), d.kopf || {}), rows: d.rows.map(r => newRow({ ...r, id: "r" + (uid++) })), source: d.source || null });
-    state.exportedAt = Date.now(); save(); state.changedAt = state.exportedAt - 1;
+    state.exportedAt = Date.now(); state.changedAt = state.exportedAt - 1; persistNow(); updateInfo();
     setMode(state.mode, true); renderAll(true); toast(`${f.name}: ${state.rows.length} Stellen geladen`, "ok");
     if (!$("#cap").classList.contains("hide")) { capIdx = 0; renderCap(); }
   } catch (e) { toast("JSON konnte nicht gelesen werden: " + e.message, "err"); }
@@ -1553,7 +1616,7 @@ async function exportJson() {
   const name = `${fileStem()}.json`;
   const blob = new Blob([JSON.stringify({ app: APP.name, version: APP.version, exported: new Date().toISOString(), ...state, exportedAt: Date.now() }, null, 2)], { type: "application/json" });
   const ok = await saveFile(blob, name);
-  if (ok) { state.exportedAt = Date.now(); state.changedAt = state.exportedAt - 1; try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} toast(`Gespeichert: ${name}`, "ok"); updateInfo(); }
+  if (ok) { state.exportedAt = Date.now(); state.changedAt = state.exportedAt - 1; persistNow(); toast(`Gespeichert: ${name}`, "ok"); updateInfo(); }
   return ok;
 }
 const unsaved = () => state.rows.length && (state.changedAt || 0) > (state.exportedAt || 0);
@@ -1613,6 +1676,33 @@ function groupIssues(list) {
 function allIssues() {
   return [...kopfIssues().map(x => ({ ...x, where: "Kopf", idx: -1 })),
     ...state.rows.flatMap((r, i) => rowIssues(r).map(x => ({ ...x, where: r.probennr || `Stelle ${i + 1}`, idx: i })))];
+}
+
+// Prüfansicht: Kopf und alle Stellen mit allen Werten auf einen Blick
+function reviewHtml() {
+  const k = state.kopf, m = M(), kmiss = new Set(kopfIssues().filter(x => x.lvl === "err").map(x => x.txt));
+  const dat = k.datum ? k.datum.split("-").reverse().join(".") : "";
+  const kv = (label, val, missTxt) => `<div class="rv-k">${label}</div><div class="rv-v">${val ? esc(val).replace(/\n/g, "<br>") : (missTxt && kmiss.has(missTxt) ? '<span class="rv-miss">fehlt</span>' : '<span class="muted">–</span>')}</div>`;
+  let h = `<div class="sec">Alles auf einen Blick</div>
+    <div class="ccard rv" data-go="-1"><div class="rv-h">Kopf <span class="muted small">antippen zum Bearbeiten</span></div><div class="rv-grid">
+      ${kv("Auftraggeber", k.auftraggeber)}${kv("Betreiber", k.betreiber)}${kv("Objekt", k.objekt)}${kv("Gebäudeart", k.gebaeude)}
+      ${kv("Auftragsnr.", k.auftragsnr)}${kv("Probenehmer", k.probenehmer, "Probenehmer")}${kv("Datum", dat, "Probenahmedatum")}
+      ${kv("Unters.-Grund", (k.grund || "") + (/:$/.test(k.grund || "") && k.grundText ? " " + k.grundText : ""), "Kreuz Untersuchungsgrund")}
+      ${kv("Übergabe", k.uebergabe, "Kreuz Übergabe an das Labor")}</div></div>`;
+  const label = { uhrzeit: "Uhrzeit", ablauf: "Ablauf", temp: "Temp.", konst: "konst.", ph: "pH", lf: "LF" };
+  h += state.rows.map((r, i) => {
+    const miss = new Set(rowIssues(r).filter(x => x.lvl === "err").map(x => x.key));
+    const val = (key, v) => v ? `<b class="${tempAlert(r, key) ? "rv-alert" : ""}">${esc(v)}</b>` : (miss.has(key) ? '<span class="rv-miss">fehlt</span>' : '<span class="muted">–</span>');
+    const cells = m.meas.map(([key]) => `<span><small>${label[key]}</small>${val(key, key === "ablauf" ? ablaufL(r[key]) : r[key])}</span>`).join("");
+    const chips = m.chips.map(key => `<span><small>${{ wasserart: "Wasser", zweck: "Zweck", desinf: "Desinf." }[key]}</small>${val(key, r[key])}</span>`).join("");
+    const extra = [];
+    if (m.umfang) extra.push(r.mibi || r.metalle ? [r.mibi ? (MIBI_EXTRA[r.mibiExtra] ? "Mibi " + MIBI_EXTRA[r.mibiExtra].replace(/^Mibi\s*/i, "") : "Mibi") : "", r.metalle ? "Metalle" : ""].filter(Boolean).join(" + ") : '<span class="rv-miss">Umfang fehlt</span>');
+    if (m.vorort && r.vorort && r.vorort.on) extra.push("Vor-Ort: " + VORORT.map(([key, l]) => `${l} ${esc(r.vorort[key] || "ohne")}`).join(", "));
+    if (r.bemerkung) extra.push("Bemerkung: " + esc(r.bemerkung));
+    return `<div class="ccard rv ${miss.size ? "rv-open" : ""}" data-go="${i}"><div class="rv-h"><span class="pn">${esc(r.probennr || "—")}</span> ${esc(r.stelle || "(ohne Bezeichnung)")} <span class="rv-st">${miss.size ? "⚠️" : "✅"}</span></div>
+      <div class="rv-vals">${cells}${chips}</div>${extra.length ? `<div class="rv-x">${extra.join("<br>")}</div>` : ""}</div>`;
+  }).join("");
+  return h;
 }
 
 // Startseite am Handy: Kopf und jede Stelle direkt antippbar → Erfassung genau dort öffnen
@@ -1840,8 +1930,14 @@ function renderSheet() {
     const k = state.kopf, L = kopfLists();
     const opt = (items, val) => [`<option value="">–</option>`, ...items.map(i => `<option ${i === val ? "selected" : ""}>${esc(i)}</option>`), ...(val && !items.includes(val) ? [`<option selected>${esc(val)}</option>`] : [])].join("");
     $("#sheetTitle").textContent = "Kopfdaten"; $("#sheetSub").textContent = M().doc + " · " + M().label;
-    body.innerHTML = `<div class="ccard kf">
-      <div class="muted small">${esc(k.objekt || "kein Objekt").replace(/\n/g, "<br>")}</div>
+    const ta = (key, label, ph) => `<label class="f">${label}<textarea class="in" data-mk="${key}" rows="3" placeholder="${ph}" style="font-size:16px;border-radius:11px">${esc(k[key])}</textarea></label>`;
+    body.innerHTML = `<div class="sec">Auftrag</div><div class="ccard kf">
+      ${ta("auftraggeber", "Auftraggeber / Rechnungsempfänger", "Name, Adresse")}
+      ${ta("betreiber", "Betreiber der Wasserversorgungsanlage", "Name, Adresse, Ansprechpartner")}
+      ${ta("objekt", "Objekt (Bezeichnung, Adresse)", "z. B. Seniorenzentrum, Straße, Ort")}
+      <label class="f">Gebäudeart<select class="in" data-mk="gebaeude">${opt(L.gebaeude || [], k.gebaeude)}</select></label>
+    </div>
+    <div class="sec">Probenahme</div><div class="ccard kf">
       <label class="f">Probenehmer<select class="in" data-mk="probenehmer">${opt(L.probenehmer.length ? L.probenehmer : Object.keys(settings.kz), k.probenehmer)}</select></label>
       <label class="f">Kunde des Tages<select class="in" data-mk="kunde">${Array.from({ length: 8 }, (_, i) => `<option value="${i + 1}" ${String(i + 1) === String(k.kunde || "1") ? "selected" : ""}>${i + 1}. Kunde${i ? ` (…1${String.fromCharCode(64 + i)})` : " (…1, …2)"}</option>`).join("")}</select></label>
       <label class="f">Probenahmedatum<input class="in" type="date" data-mk="datum" value="${esc(k.datum)}"></label>
@@ -1850,18 +1946,19 @@ function renderSheet() {
     <div class="sec">Untersuchungsgrund</div><div class="ccard"><div class="seg" data-mseg="grund">${(L.grund || []).map(o => `<button class="${k.grund === o ? "on" : ""}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>
       <input class="in ${/:$/.test(k.grund || "") ? "" : "hide"}" data-mk="grundText" value="${esc(k.grundText)}" placeholder="sonstige: …" style="margin-top:10px;height:46px;font-size:16px"></div>
     <div class="sec">Übergabe an das Labor</div><div class="ccard"><div class="seg" data-mseg="uebergabe">${(L.uebergabe || []).map(o => `<button class="${(k.uebergabe || "").toLowerCase() === o.toLowerCase() ? "on" : ""}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>
-    <p class="muted small">Auftraggeber, Betreiber und Objekt werden im Büro vorbereitet.</p>`;
+`;
     body.querySelectorAll("[data-mk]").forEach(el => el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => {
       k[el.dataset.mk] = el.value; if (["probenehmer", "kunde"].includes(el.dataset.mk)) assignNumbers(false); save();
     }));
     body.querySelectorAll("[data-mseg] button").forEach(b => b.onclick = () => { const key = b.parentElement.dataset.mseg; k[key] = k[key] === b.dataset.v ? "" : b.dataset.v; save(); renderSheet(); });
   } else if (capSheet === "done") {
     const iss = allIssues(), errs = iss.filter(x => x.lvl === "err"), warns = iss.filter(x => x.lvl === "warn");
-    $("#sheetTitle").textContent = "Abschluss"; $("#sheetSub").textContent = `${n} Stellen · ${M().doc}`;
+    $("#sheetTitle").textContent = "Prüfen & speichern"; $("#sheetSub").textContent = `${M().label} · ${n} Stellen · ${M().doc}`;
     const item = x => `<div class="issue ${x.lvl}" data-go="${x.idx}"><span>${x.lvl === "err" ? "⛔" : "⚠️"}</span><span><b>${esc(x.where)}</b> · ${esc(x.txts.join(", "))}</span></div>`;
     const ge = groupIssues(errs), gw = groupIssues(warns);
     body.innerHTML = (errs.length ? `<div class="sec">Fehlt noch – ${ge.length} ${ge.length === 1 ? "Eintrag" : "Einträge"} (antippen)</div>${ge.map(item).join("")}` : `<div class="okbox">✓ Alle Kreuze und Werte vollständig</div>`)
       + (warns.length ? `<div class="sec">Hinweise</div>${gw.map(item).join("")}` : "")
+      + reviewHtml()
       + (unsaved() ? `<div class="unsaved">● Änderungen sind auf dem Handy gesichert, aber noch nicht als Datei gespeichert.</div>` : "")
       + `<div class="sbtns"><button class="btn primary" id="shSave">💾 Auftrag speichern (${esc(fileStem())}.json)</button>
          <button class="btn" id="shGen">📄 Formblatt erzeugen (.docx)</button></div>
@@ -1875,11 +1972,15 @@ $("#sheetBody").addEventListener("click", e => {
   if (mv) { e.stopPropagation(); const i = +mv.dataset.i, j = i + +mv.dataset.mv; if (j < 0 || j >= state.rows.length) return;
     const [x] = state.rows.splice(i, 1); state.rows.splice(j, 0, x); if (capIdx === i) capIdx = j; else if (capIdx === j) capIdx = i; assignNumbers(false); save(); renderSheet(); return; }
   const go = e.target.closest("[data-go]");
-  if (go) { const i = +go.dataset.go; if (i < 0) { capSheet = "kopf"; renderSheet(); return; } capIdx = i; history.back(); }
+  if (go) { const i = +go.dataset.go; if (i < 0) { capSheet = "kopf"; renderSheet(); $("#sheet .cap-body").scrollTop = 0; return; }
+    if (!state.rows.length) return; capIdx = i; sheetReturnMain = false; history.back(); }
 });
 $("#capBtn").addEventListener("click", () => openCapture());
 $("#mCap").addEventListener("click", () => openCapture());
 $("#mOpen").addEventListener("click", () => $("#fileJson").click());
+function openCheck() { openCapture(undefined, true); sheetReturnMain = true; openSheet("done"); }
+$("#mCheck").addEventListener("click", openCheck);
+$("#checkBtn").addEventListener("click", openCheck);
 $("#mList").addEventListener("click", e => {
   const b = e.target.closest("[data-mgo]"); if (!b) return;
   if (b.dataset.mgo === "kopf") { openCapture(undefined, true); sheetReturnMain = true; openSheet("kopf"); } else openCapture(+b.dataset.mgo);
