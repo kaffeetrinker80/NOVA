@@ -236,43 +236,44 @@ footer a{color:#0f766e;text-decoration:none}
 .cap-prog i{display:block;height:100%;width:0;background:var(--teal-l);transition:width .35s}
 .cap-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 28px}
 .cap-inner{max-width:640px;margin:0 auto}
-.ccard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);margin-bottom:12px}
+.ccard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow);margin-bottom:12px}
 .ccard.slide-l{animation:sl .22s ease}.ccard.slide-r{animation:sr .22s ease}
 @keyframes sl{from{transform:translateX(28px);opacity:.2}}
 @keyframes sr{from{transform:translateX(-28px);opacity:.2}}
 .chd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.chd .pn{font-family:Outfit;font-size:24px;font-weight:700;color:#0f766e;background:var(--teal-soft);border-radius:11px;padding:3px 12px;min-width:64px;text-align:center}
+.chd .pn{font-family:Outfit;font-size:19px;font-weight:700;color:#0f766e;background:var(--teal-soft);border:1.5px dashed #5eead4;border-radius:10px;padding:2px 10px;min-width:54px;text-align:center;cursor:pointer;font-family:Outfit}
+.chd .pn::after{content:" ✎";font-size:12px;opacity:.6}
 .chd .st{margin-left:auto;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px}
 .st.done{background:var(--ok-bg);color:var(--ok)}.st.open{background:var(--warn-bg);color:var(--warn)}
-.cap textarea.cst{font-size:17px;line-height:1.35;min-height:50px;resize:none;overflow:hidden;border-radius:12px;padding:10px 12px}
+.cap textarea.cst{font-size:16px;line-height:1.35;min-height:44px;resize:none;overflow:hidden;border-radius:12px;padding:10px 12px}
 .cref{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.4}
 .cref b{color:#334155}
-.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.fld .fl{font-size:12px;font-weight:700;color:var(--muted);margin:0 2px 4px;display:flex;justify-content:space-between;align-items:center;min-height:22px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fld .fl{font-size:11.5px;font-weight:700;color:var(--muted);margin:0 2px 3px;display:flex;justify-content:space-between;align-items:center;min-height:20px}
 .fld .now{border:1px solid #99f6e4;background:var(--teal-soft);color:#0f766e;border-radius:8px;font-size:12px;font-weight:700;padding:2px 8px;cursor:pointer;font-family:inherit}
-.cap .bigin{font-size:22px;font-weight:700;text-align:center;height:56px;border-radius:12px;padding:6px}
+.cap .bigin{font-size:18px;font-weight:700;text-align:center;height:44px;border-radius:10px;padding:4px}
 .cap .bigin.temp{background:#fffdf5}
 .cap .bigin.alert{border-color:#f59e0b;background:var(--warn-bg)}
 .cap .missing{border-color:#fca5a5!important;background:#fff5f5}
-.cgrp{margin-top:14px}
-.cgrp .gl{font-size:12px;font-weight:700;color:var(--muted);margin:0 2px 6px;display:block;text-transform:uppercase;letter-spacing:.03em}
+.cgrp{margin-top:10px}
+.cgrp .gl{font-size:11.5px;font-weight:700;color:var(--muted);margin:0 2px 4px;display:block;text-transform:uppercase;letter-spacing:.03em}
 .cgrp.missing .gl::after{content:" · fehlt";color:var(--err)}
-.bch{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.bch button{height:50px;font-size:18px;font-weight:700;border-radius:12px;border:1.5px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;font-family:inherit;transition:all .12s}
+.bch{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.bch button{height:40px;font-size:15px;font-weight:700;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;font-family:inherit;transition:all .12s}
 .cgrp.missing .bch button{border-color:#fca5a5}
 .bch button.on{background:var(--teal);border-color:var(--teal);color:#fff;box-shadow:0 3px 10px rgba(20,184,166,.35)}
 .bch.ww button.on[data-v="KW"]{background:#2563eb;border-color:#2563eb;box-shadow:none}
 .bch.ww button.on[data-v="WW"]{background:#dc2626;border-color:#dc2626;box-shadow:none}
 .bch.ww button.on[data-v="MW"]{background:#9333ea;border-color:#9333ea;box-shadow:none}
-.bch button small{display:block;font-size:10.5px;font-weight:600;opacity:.75;margin-top:-2px}
+.bch button small{display:inline;font-size:10.5px;font-weight:600;opacity:.75;margin-left:4px}
 .ctog{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.ctog button{height:48px;font-size:16px;font-weight:700;border-radius:12px;border:1.5px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;font-family:inherit}
+.ctog button{height:40px;font-size:14.5px;font-weight:700;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;font-family:inherit}
 .ctog button.on{background:var(--navy);border-color:var(--navy);color:#fff}
-.cap select.csel{height:48px;font-size:16px;border-radius:12px;margin-top:8px}
+.cap select.csel{height:42px;font-size:16px;border-radius:10px;margin-top:6px}
 .vogrid{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;margin-top:10px}
 .vogrid span{font-size:13px;font-weight:700;color:#334155}
-.vogrid select{height:44px;font-size:15px;border-radius:10px}
-.cap input.cbem{height:48px;font-size:16px;border-radius:12px}
+.vogrid select{height:38px;font-size:16px;border-radius:9px}
+.cap input.cbem{height:42px;font-size:16px;border-radius:10px}
 .cmini{display:flex;gap:8px;justify-content:space-between;margin-top:4px}
 .cmini .btn{height:42px;border-radius:11px}
 .cap-bot{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(15,23,42,.06)}
@@ -451,7 +452,7 @@ footer a{color:#0f766e;text-decoration:none}
 
 <script>
 "use strict";
-const APP = { name: "Probenahmeprotokoll-Generator", version: "2.1.1", mail: "cryptopower@outlook.de" };
+const APP = { name: "Probenahmeprotokoll-Generator", version: "2.1.2", mail: "cryptopower@outlook.de" };
 const LS_KEY = "fb030gen.state.v1", LS_SET = "fb030gen.settings.v1";
 const LS_WS = mode => "fb030gen.ws." + mode;   // eigener Arbeitsbereich je Formblatt (Legionellen / Mibi-Chemie)
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -1794,7 +1795,7 @@ function renderCap(dir) {
   $("#capTitle").innerHTML = `<b>Stelle ${capIdx + 1} von ${n}</b><span>${esc((state.kopf.objekt || m.label).split("\n")[0])} · ${nDone} fertig</span>`;
   $("#capProg").style.width = `${n ? nDone / n * 100 : 0}%`;
   let h = `<div class="ccard ${dir ? "slide-" + dir : ""}">
-    <div class="chd"><span class="pn">${esc(r.probennr || "—")}</span><span class="muted small">${m.doc} · ${m.label}</span>
+    <div class="chd"><button class="pn" data-act="num" title="Probennummer / Position ändern">${esc(r.probennr || "—")}</button><span class="muted small">${m.doc} · ${m.label}</span>
       <span class="st ${done ? "done" : "open"}">${done ? "✓ vollständig" : `${miss.size} offen`}</span></div>
     <textarea class="in cst ${miss.has("stelle") ? "missing" : ""}" data-f="stelle" rows="1" placeholder="Gebäude, Stockwerk, Wohnung, Zimmer, Entnahmestelle …">${capVal(r.stelle)}</textarea>
     ${capRefHtml(r)}
@@ -1889,6 +1890,20 @@ capBody.addEventListener("click", async e => {
     save(); renderCap(); return;
   }
   const act = e.target.closest("[data-act]"); if (!act) return;
+  if (act.dataset.act === "num") {
+    const n = state.rows.length, auto = numberFor(capIdx);
+    const v = await modal("Stelle bearbeiten", `<label class="f">Probennummer<input class="in" id="enr" value="${esc(r.probennr)}" style="height:46px;font-size:18px;font-weight:700"></label>
+      ${auto ? `<p class="muted small" style="margin:6px 0 12px">Automatisch wäre <b>${esc(auto)}</b>. Leer lassen = automatisch.</p>` : `<p class="muted small" style="margin:6px 0 12px">Für automatische Nummern im Kopf den Probenehmer wählen.</p>`}
+      <label class="f">Position in der Liste (1–${n})<input class="in" id="epos" type="number" inputmode="numeric" min="1" max="${n}" value="${capIdx + 1}" style="height:46px;font-size:18px;font-weight:700"></label>`,
+      [{ label: "Abbrechen", value: null }, { label: "Übernehmen", cls: "primary", value: bg => ({ nr: bg.querySelector("#enr").value.trim(), pos: parseInt(bg.querySelector("#epos").value, 10) }) }]);
+    if (!v) return;
+    if (!v.nr || v.nr === auto) { r.numAuto = true; r.probennr = auto; } else { r.numAuto = false; r.probennr = v.nr; }
+    let to = capIdx; const moved = v.pos >= 1 && v.pos <= n && v.pos - 1 !== capIdx;
+    if (moved) { to = v.pos - 1; const [x] = state.rows.splice(capIdx, 1); state.rows.splice(to, 0, x); }
+    assignNumbers(false); save(); capIdx = to; renderCap();
+    toast(moved ? `Stelle an Position ${to + 1} verschoben – jetzt ${r.probennr || ""}` : `Probennummer ${r.probennr || "automatisch"}`);
+    return;
+  }
   if (act.dataset.act === "now") { r.uhrzeit = nowHM(); save(); const u = $('#capInner [data-f="uhrzeit"]'); u.value = r.uhrzeit; capRefreshStatus(); }
   else if (act.dataset.act === "dup") { const c = newRow({ ...JSON.parse(JSON.stringify(r)), id: "r" + (uid++), numAuto: true, uhrzeit: "", temp: "", konst: "", ph: "", lf: "" }); state.rows.splice(capIdx + 1, 0, c); assignNumbers(false); save(); capGo(capIdx + 1, "l"); toast("Stelle dupliziert – Messwerte leer"); }
   else if (act.dataset.act === "del") {
