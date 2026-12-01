@@ -185,6 +185,9 @@ footer a{color:#0f766e;text-decoration:none}
 /* ---------- Handy: Startkarte ---------- */
 .mstart{display:none;padding:16px}
 .mstart h2{font-size:18px;color:var(--navy);margin-bottom:4px}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
+.mhead h2{margin:0}
+.mhead .btn{height:36px;border-radius:10px}
 .mstart .mi{font-size:13px;color:#334155;margin-bottom:12px;line-height:1.45}
 .mstart .mi b{color:var(--navy)}
 .mstart .mbig{width:100%;height:56px;font-size:17px;margin-bottom:10px;border-radius:12px}
@@ -340,7 +343,7 @@ footer a{color:#0f766e;text-decoration:none}
 
 <main>
   <section class="card mstart" id="mStart">
-    <h2>Probenahme vor Ort</h2>
+    <div class="mhead"><h2>Probenahme vor Ort</h2><button class="btn sm danger" id="mNew">↺ Neu beginnen</button></div>
     <div class="mi" id="mInfo"></div>
     <button class="btn primary mbig" id="mCap">📱 Erfassung starten</button>
     <div class="m2">
@@ -348,6 +351,7 @@ footer a{color:#0f766e;text-decoration:none}
       <button class="btn" id="mSave">💾 Speichern</button>
     </div>
     <button class="btn mbig" id="mCheck" style="margin-top:10px;height:50px;font-size:15px">👁 Alles prüfen &amp; speichern</button>
+    <button class="btn mbig" id="mGen" style="height:50px;font-size:15px">📄 Formblatt erzeugen (.docx)</button>
     <div id="mList"></div>
   </section>
   <div class="tplwarn hide" id="tplWarn">
@@ -447,7 +451,7 @@ footer a{color:#0f766e;text-decoration:none}
 
 <script>
 "use strict";
-const APP = { name: "Probenahmeprotokoll-Generator", version: "2.1.0", mail: "cryptopower@outlook.de" };
+const APP = { name: "Probenahmeprotokoll-Generator", version: "2.1.1", mail: "cryptopower@outlook.de" };
 const LS_KEY = "fb030gen.state.v1", LS_SET = "fb030gen.settings.v1";
 const LS_WS = mode => "fb030gen.ws." + mode;   // eigener Arbeitsbereich je Formblatt (Legionellen / Mibi-Chemie)
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -1533,11 +1537,22 @@ $("#clearBtn").addEventListener("click", async () => {
   if (!state.rows.length) return;
   if (await modal("Alle Stellen entfernen?", `<p>${state.rows.length} Stellen werden entfernt. Die Kopfdaten bleiben.</p>`, [{ label: "Abbrechen", value: false }, { label: "Entfernen", value: true, cls: "primary" }])) { state.rows = []; state.source = null; save(); renderAll(); }
 });
-$("#resetBtn").addEventListener("click", async () => {
-  if (await modal("Neu beginnen?", "<p>Stellen <b>und</b> Kopfdaten werden geleert. Formblatt-Vorlagen und Kürzel bleiben gespeichert.</p>", [{ label: "Abbrechen", value: false }, { label: "Alles leeren", value: true, cls: "primary" }])) {
-    const m = state.mode; state = emptyState(); state.mode = m; save(); renderAll();
-  }
-});
+async function startOver() {
+  if (!hasData(state)) return toast("Die Liste ist schon leer.");
+  const v = await modal(`${M().label} neu beginnen?`, `<p><b>${esc((state.kopf.objekt || "ohne Objekt").split("\n")[0])}</b> · ${state.rows.length} Stellen</p>
+    ${unsaved() ? `<p style="color:var(--warn);font-weight:700">● Die letzten Änderungen sind noch nicht als Datei gespeichert.</p>` : ""}
+    <p class="muted small"><b>Nur Stellen leeren:</b> Kopf bleibt (gleicher Auftrag, neue Stellen).<br><b>Komplett neu:</b> Kopf und Stellen leer – Probenehmer, Datum und Übergabe bleiben.<br>Die andere Untersuchung (${state.mode === "fb030" ? "Mibi/Chemie" : "Legionellen"}) bleibt unberührt.</p>`,
+    [{ label: "Abbrechen", value: null }, ...(unsaved() ? [{ label: "💾 Erst speichern", value: "save" }] : []), { label: "Nur Stellen leeren", value: "rows" }, { label: "Komplett neu", value: "all", cls: "primary" }]);
+  if (!v) return;
+  if (v === "save") { if (await exportJson()) startOver(); return; }
+  if (v === "all") { const k = state.kopf; state = Object.assign(emptyState(), { mode: state.mode, kopf: { ...emptyKopf(), probenehmer: k.probenehmer, datum: k.datum, uebergabe: k.uebergabe || "Kurierdienst" } }); }
+  else { state.rows = []; state.source = null; }
+  state.exportedAt = state.changedAt = 0; save(); renderAll();
+  toast(v === "all" ? "Neu begonnen – leerer Kopf und leere Liste" : "Stellen geleert – Kopf bleibt");
+}
+$("#resetBtn").addEventListener("click", startOver);
+$("#mNew").addEventListener("click", startOver);
+$("#mGen").addEventListener("click", () => { if (!state.rows.length) return toast("Noch keine Stellen erfasst.", "warn"); generateDocx(true); });
 $("#kzBtn").addEventListener("click", async () => {
   const names = [...new Set([...(T()?.info.lists.probenehmer || []), ...Object.keys(settings.kz)])];
   const html = `<p class="muted small">Kürzel für die Probennummern. Beispiel: N → N1, N2 … beim 1. Kunden, N1A, N2A … beim 2. Kunden.</p>
