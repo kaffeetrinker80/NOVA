@@ -420,7 +420,7 @@ footer a{color:#0f766e;text-decoration:none}
 
 <script>
 "use strict";
-const APP = { name: "Probenahmeprotokoll-Generator", version: "2.0.0", mail: "cryptopower@outlook.de" };
+const APP = { name: "Probenahmeprotokoll-Generator", version: "2.0.1", mail: "cryptopower@outlook.de" };
 const LS_KEY = "fb030gen.state.v1", LS_SET = "fb030gen.settings.v1";
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const XMLNS_XML = "http://www.w3.org/XML/1998/namespace";
@@ -912,7 +912,7 @@ async function buildDocx(mode, kopf, rows) {
       }
       if (key === "probennr") for (const p of kids(cells[0], "p")) { const ppr = kids(p, "pPr")[0], jc = ppr && kids(ppr, "jc")[0]; if (jc) ppr.removeChild(jc); }
       if (key === "bemerkung") { setCellLines(cells[0], r ? bemerkungLines(r, mode) : []); continue; }
-      const val = r ? String(r[key] || "").trim() : "";
+      const val = r ? (key === "ablauf" ? ablaufL(r[key]) : String(r[key] || "").trim()) : "";
       setCellLines(cells[0], toLines(val, FS_CELL));
     }
   });
@@ -1173,7 +1173,7 @@ function renderBulk() {
   $$("[data-bulk] button").forEach(b => b.onclick = () => { const key = b.parentElement.dataset.bulk; state.rows.forEach(r => r[key] = b.dataset.v); save(); renderRows(); toast(`${b.dataset.v} bei allen ${state.rows.length} Stellen gesetzt`); });
   $$("[data-bulkt]").forEach(b => b.onclick = () => { const key = b.dataset.bulkt, on = !state.rows.every(r => r[key]); state.rows.forEach(r => r[key] = on); save(); renderRows(); toast(`${key === "mibi" ? "Mibi" : "Metalle"} bei allen ${on ? "an" : "aus"}`); });
   $("#bulkExtraBtn")?.addEventListener("click", () => { const v = $("#bulkExtra").value; state.rows.forEach(r => { r.mibiExtra = v; if (v) r.mibi = true; }); save(); renderRows(); toast(`Mibi-Umfang „${MIBI_EXTRA[v]}“ überall gesetzt`); });
-  $("#bulkAblaufBtn")?.addEventListener("click", () => { const v = $("#bulkAblauf").value.trim(); state.rows.forEach(r => r.ablauf = v); save(); renderRows(); toast(v ? `Ablaufvolumen „${v}“ überall` : "Ablaufvolumen geleert"); });
+  $("#bulkAblaufBtn")?.addEventListener("click", () => { const v = ablaufL($("#bulkAblauf").value); state.rows.forEach(r => r.ablauf = v); save(); renderRows(); toast(v ? `Ablaufvolumen „${v}“ überall` : "Ablaufvolumen geleert"); });
   if (m.vorort) $("#bulkVo").onclick = () => { state.rows.forEach(r => r.vorort = { on: true, geruch: "ohne", geschmack: "ohne", truebung: "ohne", faerbung: "ohne" }); save(); renderRows(); toast("Vor-Ort-Parameter bei allen auf „ohne“"); };
   if (m.vorort) $("#bulkVoOff").onclick = () => { state.rows.forEach(r => { if (r.vorort) r.vorort.on = false; }); save(); renderRows(); };
   // Kopfzeile der Liste
@@ -1266,9 +1266,12 @@ function updateInfo() {
 // ---------------------------------------------------------------- Ereignisse: Zeilen
 const rowOf = el => { const d = el.closest(".row"); return d ? state.rows.findIndex(r => r.id === d.dataset.id) : -1; };
 const NAV_FIELDS = ["probennr", "uhrzeit", "ablauf", "temp", "konst", "ph", "lf"];
+// Ablaufvolumen immer mit Einheit: „1“ → „1 L“, „1.5l“ → „1,5 L“; Text wie „n.b.“ bleibt
+const ablaufL = v => { v = String(v || "").trim(); const m = v.match(/^(\d+(?:[.,]\d+)?)\s*(l|liter)?$/i); return m ? `${m[1].replace(".", ",")} L` : v; };
 function normalize(f, v) {
   v = String(v || "").trim();
   if (["temp", "konst", "ph"].includes(f) && v) return v.replace(".", ",");
+  if (f === "ablauf") return ablaufL(v);
   if (f === "uhrzeit" && /^\d{3,4}$/.test(v)) return v.padStart(4, "0").replace(/(\d\d)(\d\d)/, "$1:$2");
   if (f === "uhrzeit" && /^\d{1,2}[.,]\d{2}$/.test(v)) return v.replace(/[.,]/, ":").padStart(5, "0");
   return v;
@@ -1619,7 +1622,7 @@ function capRefHtml(r) {
   return `<div class="cref">Vorbericht${f.datum ? " " + esc(f.datum) : ""}: ${f.leg ? `<span class="leg ${legClass(f.leg)}">${esc(f.leg)} KBE</span> · ` : ""}<b>${esc(f.temp || "–")}</b> / <b>${esc(f.konst || "–")}</b> °C</div>`;
 }
 const CAP_FIELDS = {
-  uhrzeit: { label: "Uhrzeit", mode: "numeric", ph: "hh:mm" }, ablauf: { label: "Ablaufvolumen", mode: "decimal", ph: "–" },
+  uhrzeit: { label: "Uhrzeit", mode: "numeric", ph: "hh:mm" }, ablauf: { label: "Ablaufvolumen (L)", mode: "decimal", ph: "–" },
   temp: { label: "Temperatur °C", mode: "decimal", ph: "–", temp: true }, konst: { label: "konst. Temp. °C", mode: "decimal", ph: "–", temp: true },
   ph: { label: "pH-Wert", mode: "decimal", ph: "–" }, lf: { label: "Leitf. µS/cm", mode: "numeric", ph: "–" },
 };
