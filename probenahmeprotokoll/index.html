@@ -1,0 +1,1865 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Probenahmeprotokoll-Generator</title>
+<link rel="icon" sizes="any" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f2a44'/%3E%3Cpath d='M32 12c-8 11-14 18-14 26a14 14 0 0 0 28 0c0-8-6-15-14-26z' fill='%235eead4'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0f2a44" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f2a44" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style>
+:root{
+  --navy:#0f2a44; --navy2:#16385a; --teal:#14b8a6; --teal-l:#5eead4; --teal-soft:#e6fbf8;
+  --bg:#f1f5f9; --card:#fff; --line:#e2e8f0; --text:#0f172a; --muted:#64748b;
+  --ok:#15803d; --ok-bg:#dcfce7; --warn:#a16207; --warn-bg:#fef3c7; --err:#b91c1c; --err-bg:#fee2e2;
+  --radius:12px; --shadow:0 1px 2px rgba(15,23,42,.06),0 4px 14px rgba(15,23,42,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+h1,h2,h3{font-family:Outfit,"DM Sans",sans-serif;margin:0}
+button,input,select,textarea{font-family:inherit}
+
+header.app{position:sticky;top:0;z-index:50;background:linear-gradient(120deg,var(--navy),var(--navy2));color:#fff;box-shadow:0 2px 12px rgba(0,0,0,.18)}
+.hwrap{max-width:1560px;margin:0 auto;padding:10px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand .drop{width:34px;height:34px;flex:none}
+.brand small{display:block;color:var(--teal-l);font-weight:700;letter-spacing:.08em;font-size:11px}
+.brand h1{font-size:20px;line-height:1.1;white-space:nowrap}
+.badge{background:rgba(94,234,212,.15);color:var(--teal-l);border:1px solid rgba(94,234,212,.35);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;margin-left:4px;vertical-align:middle}
+.hspacer{flex:1}
+.modeswitch{display:inline-flex;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:11px;padding:3px;gap:3px}
+.modeswitch button{border:none;background:transparent;color:#cbd5e1;font-weight:700;font-size:13px;padding:7px 14px;border-radius:8px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.modeswitch button small{display:block;font-weight:500;font-size:10.5px;opacity:.8}
+.modeswitch button.on{background:var(--teal);color:#fff;box-shadow:0 2px 10px rgba(20,184,166,.45)}
+.tpl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.ok{background:rgba(220,252,231,.14);color:#bbf7d0;border:1px solid rgba(187,247,208,.35)}
+.pill.miss{background:rgba(254,226,226,.14);color:#fecaca;border:1px solid rgba(254,202,202,.4)}
+
+.btn{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:9px;padding:7px 13px;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,transform .05s,box-shadow .15s;white-space:nowrap}
+.btn:hover{background:#f1f5f9}
+.btn:active{transform:translateY(1px)}
+.btn.sm{padding:4px 10px;font-size:12px}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff;box-shadow:0 2px 8px rgba(20,184,166,.35)}
+.btn.primary:hover{background:#0d9488}
+.btn.dark{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.22);color:#fff}
+.btn.dark:hover{background:rgba(255,255,255,.16)}
+.btn.danger{color:var(--err)}
+.btn.danger:hover{background:var(--err-bg)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.iconbtn{border:none;background:transparent;color:var(--muted);cursor:pointer;border-radius:7px;width:28px;height:28px;font-size:15px;display:inline-flex;align-items:center;justify-content:center}
+.iconbtn:hover{background:#eef2f7;color:var(--navy)}
+.iconbtn.del:hover{background:var(--err-bg);color:var(--err)}
+
+main{max-width:1560px;margin:0 auto;padding:16px 22px 120px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:16px}
+.card .chead{display:flex;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.card .chead h2{font-size:16px;color:var(--navy)}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+
+.dropzone{border:2px dashed #94a3b8;border-radius:var(--radius);background:#fff;padding:30px 20px;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:16px}
+.dropzone:hover,.dropzone.over{border-color:var(--teal);background:var(--teal-soft)}
+.dropzone .big{font-family:Outfit;font-size:19px;font-weight:600;color:var(--navy)}
+.dropzone .icon{font-size:32px;margin-bottom:6px}
+.dropzone.compact{padding:11px 16px;display:flex;align-items:center;gap:12px;text-align:left}
+.dropzone.compact .icon{font-size:20px;margin:0}
+.dropzone.compact .big{font-size:15px}
+.tplwarn{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--warn-bg);border:1px solid #fde68a;color:#78350f;border-radius:var(--radius);padding:12px 16px;margin-bottom:14px;font-weight:600;animation:pop .3s ease}
+.tplwarn>span:first-child{font-size:20px}
+.pill{cursor:pointer}
+.srcinfo{display:flex;flex-wrap:wrap;gap:8px;margin-top:3px}
+.tag{display:inline-flex;align-items:center;gap:5px;background:#f1f5f9;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12px;color:#334155}
+.tag.ok{background:var(--ok-bg);border-color:#bbf7d0;color:var(--ok)}
+.tag.warn{background:var(--warn-bg);border-color:#fde68a;color:var(--warn)}
+.tag.err{background:var(--err-bg);border-color:#fecaca;color:var(--err)}
+
+details.kopf summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:13px 18px;flex-wrap:wrap}
+details.kopf summary::-webkit-details-marker{display:none}
+details.kopf summary h2{font-size:16px;color:var(--navy)}
+details.kopf .chev{transition:transform .2s;color:var(--muted)}
+details.kopf[open] .chev{transform:rotate(90deg)}
+details.kopf[open] summary{border-bottom:1px solid var(--line)}
+.kgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:16px 18px}
+.kgrid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;padding:0 18px 14px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--muted)}
+.in{font-size:14px;color:var(--text);border:1px solid #cbd5e1;border-radius:8px;padding:7px 9px;background:#fff;width:100%;transition:border-color .15s,box-shadow .15s}
+.in:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(20,184,166,.18)}
+textarea.in{resize:vertical;min-height:62px}
+.radios{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 14px;align-items:center}
+.radios .lbl{font-size:12px;font-weight:700;color:var(--muted);margin-right:6px;min-width:150px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
+.seg button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:4px 11px;font-size:12.5px;cursor:pointer;color:#334155}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.numprev{font-size:12px;color:#0f766e;font-weight:700}
+
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:12px 18px}
+.bulk .lbl{font-size:12px;font-weight:700;color:var(--muted)}
+.bulk .sep{width:1px;height:22px;background:var(--line)}
+.rows{padding:0 18px 16px}
+
+/* Zeile: zwei Ebenen – oben Name + Messwerte, unten Kästchen, Vor-Ort, Bemerkung */
+.rhead{display:flex;gap:8px;align-items:end;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.02em;padding:6px 8px;border-bottom:1px solid var(--line)}
+.rhead .w-meas{text-align:center}
+.row{background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 8px;margin-top:7px;transition:box-shadow .15s,border-color .15s,transform .15s,opacity .2s}
+.row:hover{border-color:#cbd5e1;box-shadow:0 2px 10px rgba(15,23,42,.06)}
+.row.dragging{opacity:.4}
+.row.drop-before{box-shadow:0 -4px 0 0 var(--teal)}
+.row.drop-after{box-shadow:0 4px 0 0 var(--teal)}
+.row.moved{animation:moved 1.2s ease}
+@keyframes moved{0%{background:#ccfbf1;border-color:var(--teal)}100%{background:#fff}}
+button.nr{border:none;cursor:pointer;font-family:inherit;padding:0;width:28px;flex:none}
+button.nr:hover{background:var(--teal);color:#fff}
+input.nrin{width:28px;height:28px;border:2px solid var(--teal);border-radius:8px;text-align:center;font-weight:700;font-size:13px;padding:0;outline:none}
+.iconbtn.ins{color:#0f766e;font-weight:700}
+.row.new{animation:pop .35s ease}
+@keyframes pop{from{transform:scale(.985);opacity:.3}to{transform:none;opacity:1}}
+.l1,.l2{display:flex;gap:8px;align-items:center}
+.l2{margin-top:6px;padding-left:72px;flex-wrap:wrap;row-gap:6px}
+.w-h{width:22px;flex:none}.w-nr{width:28px;flex:none}.w-pn{width:86px;flex:none}.w-st{flex:1;min-width:200px}
+.w-meas{width:78px;flex:none}.w-act{width:150px;flex:none}
+.handle{cursor:grab;color:#94a3b8;font-size:18px;text-align:center;user-select:none}
+.handle:active{cursor:grabbing}
+.nr{height:28px;border-radius:8px;background:var(--teal-soft);color:#0f766e;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px}
+.row textarea.stelle{min-height:36px;height:36px;resize:none;overflow:hidden;line-height:1.35;padding:7px 9px}
+.meas{text-align:center;font-weight:700;padding:7px 4px}
+.meas.temp{background:#fffdf5}
+.meas.alert{border-color:#f59e0b;background:var(--warn-bg)}
+.pnum{font-weight:700;color:#0f766e;text-align:center;padding:7px 4px}
+.pnum.manual{color:var(--navy)}
+.grp{display:flex;align-items:center;gap:5px}
+.grp .gl{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.chips{display:flex;gap:3px}
+.chips button{min-width:31px;border:1px solid #cbd5e1;background:#fff;border-radius:7px;padding:4px 6px;font-size:12px;font-weight:700;color:#475569;cursor:pointer;transition:all .12s}
+.chips button:hover{border-color:var(--teal)}
+.chips button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.chips.ww button.on[data-v="KW"]{background:#2563eb;border-color:#2563eb}
+.chips.ww button.on[data-v="WW"]{background:#dc2626;border-color:#dc2626}
+.chips.ww button.on[data-v="MW"]{background:#9333ea;border-color:#9333ea}
+.tog{border:1px solid #cbd5e1;background:#fff;border-radius:7px;padding:4px 9px;font-size:12px;font-weight:700;color:#475569;cursor:pointer}
+.tog.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.sel{font-size:12px;border:1px solid #cbd5e1;border-radius:7px;padding:4px 6px;background:#fff;color:var(--text)}
+.sel:disabled{opacity:.45}
+.vo{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.vo select{max-width:150px}
+.vo .vl{font-size:10.5px;color:var(--muted);font-weight:700}
+.bem{flex:1;min-width:160px}
+.bem input{font-size:13px;padding:5px 8px}
+.ref{font-size:11px;color:var(--muted);line-height:1.3;max-width:230px}
+.ref b{color:#334155}
+.leg{display:inline-block;border-radius:6px;padding:0 6px;font-weight:700;font-size:11px}
+.leg.ok{background:var(--ok-bg);color:var(--ok)}
+.leg.hi{background:var(--err-bg);color:var(--err)}
+.leg.mid{background:var(--warn-bg);color:var(--warn)}
+.actions{display:flex;gap:2px;justify-content:flex-end}
+.empty{padding:40px 10px;text-align:center;color:var(--muted)}
+.hide{display:none!important}
+
+.actionbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(255,255,255,.93);backdrop-filter:blur(8px);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(15,23,42,.06)}
+.abwrap{max-width:1560px;margin:0 auto;padding:10px 22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.abwrap .info{flex:1;min-width:220px;font-size:13px;color:#334155}
+footer{max-width:1560px;margin:0 auto;padding:0 22px 90px;color:var(--muted);font-size:12px;text-align:center}
+footer a{color:#0f766e;text-decoration:none}
+
+.toasts{position:fixed;top:84px;right:20px;z-index:100;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--navy);color:#fff;border-radius:10px;padding:11px 15px;font-weight:600;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:400px;animation:tin .3s ease}
+.toast.ok{background:#0f766e}.toast.err{background:var(--err)}.toast.warn{background:#a16207}
+.toast.out{animation:tout .3s ease forwards}
+@keyframes tin{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+@keyframes tout{to{transform:translateX(30px);opacity:0}}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:90;display:flex;align-items:center;justify-content:center;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.modal{background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.25);max-width:560px;width:calc(100% - 40px);padding:22px;max-height:90vh;overflow:auto}
+.modal h3{font-size:18px;color:var(--navy);margin-bottom:8px}
+.modal .mbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+.kz{display:grid;grid-template-columns:1fr 90px;gap:8px;align-items:center;margin-top:10px}
+
+@media (max-width:1100px){ .l2{padding-left:0} .kgrid{grid-template-columns:1fr} .rhead{display:none} }
+
+/* ---------- Handy: Startkarte ---------- */
+.mstart{display:none;padding:16px}
+.mstart h2{font-size:18px;color:var(--navy);margin-bottom:4px}
+.mstart .mi{font-size:13px;color:#334155;margin-bottom:12px;line-height:1.45}
+.mstart .mi b{color:var(--navy)}
+.mstart .mbig{width:100%;height:56px;font-size:17px;margin-bottom:10px;border-radius:12px}
+.mstart .m2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mstart .m2 .btn{height:48px;border-radius:12px;font-size:14px}
+.btn.cap-open{background:var(--navy);border-color:var(--navy);color:#fff}
+@media (max-width:760px){
+  .mstart{display:block}
+  .hwrap{padding:8px 12px;gap:8px}
+  .brand h1{font-size:17px}
+  .brand small{display:none}
+  .modeswitch{order:3;width:100%}
+  .modeswitch button{flex:1}
+  #kzBtn{display:none}
+  main{padding:12px 10px 40px}
+  .bulk,.rows,.actionbar,.toolbar,#numPrev{display:none!important}
+  .card .chead{padding:10px 14px}
+  .dropzone{padding:12px}
+  .kgrid,.kgrid2{padding:12px}
+  .radios{padding:0 12px 12px}
+  .radios .lbl{min-width:0;width:100%}
+  footer{padding-bottom:30px}
+  .toasts{left:10px;right:10px;top:auto;bottom:calc(86px + env(safe-area-inset-bottom))}
+  .toast{max-width:none;padding:9px 13px;font-size:13px}
+}
+
+/* ---------- Erfassung (Vollbild) ---------- */
+.cap{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;flex-direction:column;animation:fade .2s}
+.cap-top{background:linear-gradient(120deg,var(--navy),var(--navy2));color:#fff;display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top))}
+.cap-top .t{flex:1;min-width:0;text-align:center}
+.cap-top .t b{font-family:Outfit;font-size:17px;display:block;line-height:1.2}
+.cap-top .t span{font-size:12px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.cbtn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:11px;min-width:46px;height:44px;font-size:15px;font-weight:700;padding:0 10px;cursor:pointer;font-family:inherit}
+.cbtn:active{background:rgba(255,255,255,.22)}
+.cap-prog{height:4px;background:#0b2236}
+.cap-prog i{display:block;height:100%;width:0;background:var(--teal-l);transition:width .35s}
+.cap-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 28px}
+.cap-inner{max-width:640px;margin:0 auto}
+.ccard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);margin-bottom:12px}
+.ccard.slide-l{animation:sl .22s ease}.ccard.slide-r{animation:sr .22s ease}
+@keyframes sl{from{transform:translateX(28px);opacity:.2}}
+@keyframes sr{from{transform:translateX(-28px);opacity:.2}}
+.chd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.chd .pn{font-family:Outfit;font-size:24px;font-weight:700;color:#0f766e;background:var(--teal-soft);border-radius:11px;padding:3px 12px;min-width:64px;text-align:center}
+.chd .st{margin-left:auto;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px}
+.st.done{background:var(--ok-bg);color:var(--ok)}.st.open{background:var(--warn-bg);color:var(--warn)}
+.cap textarea.cst{font-size:17px;line-height:1.35;min-height:50px;resize:none;overflow:hidden;border-radius:12px;padding:10px 12px}
+.cref{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.4}
+.cref b{color:#334155}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fld .fl{font-size:12px;font-weight:700;color:var(--muted);margin:0 2px 4px;display:flex;justify-content:space-between;align-items:center;min-height:22px}
+.fld .now{border:1px solid #99f6e4;background:var(--teal-soft);color:#0f766e;border-radius:8px;font-size:12px;font-weight:700;padding:2px 8px;cursor:pointer;font-family:inherit}
+.cap .bigin{font-size:22px;font-weight:700;text-align:center;height:56px;border-radius:12px;padding:6px}
+.cap .bigin.temp{background:#fffdf5}
+.cap .bigin.alert{border-color:#f59e0b;background:var(--warn-bg)}
+.cap .missing{border-color:#fca5a5!important;background:#fff5f5}
+.cgrp{margin-top:14px}
+.cgrp .gl{font-size:12px;font-weight:700;color:var(--muted);margin:0 2px 6px;display:block;text-transform:uppercase;letter-spacing:.03em}
+.cgrp.missing .gl::after{content:" · fehlt";color:var(--err)}
+.bch{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bch button{height:50px;font-size:18px;font-weight:700;border-radius:12px;border:1.5px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;font-family:inherit;transition:all .12s}
+.cgrp.missing .bch button{border-color:#fca5a5}
+.bch button.on{background:var(--teal);border-color:var(--teal);color:#fff;box-shadow:0 3px 10px rgba(20,184,166,.35)}
+.bch.ww button.on[data-v="KW"]{background:#2563eb;border-color:#2563eb;box-shadow:none}
+.bch.ww button.on[data-v="WW"]{background:#dc2626;border-color:#dc2626;box-shadow:none}
+.bch.ww button.on[data-v="MW"]{background:#9333ea;border-color:#9333ea;box-shadow:none}
+.bch button small{display:block;font-size:10.5px;font-weight:600;opacity:.75;margin-top:-2px}
+.ctog{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ctog button{height:48px;font-size:16px;font-weight:700;border-radius:12px;border:1.5px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;font-family:inherit}
+.ctog button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.cap select.csel{height:48px;font-size:16px;border-radius:12px;margin-top:8px}
+.vogrid{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;margin-top:10px}
+.vogrid span{font-size:13px;font-weight:700;color:#334155}
+.vogrid select{height:44px;font-size:15px;border-radius:10px}
+.cap input.cbem{height:48px;font-size:16px;border-radius:12px}
+.cmini{display:flex;gap:8px;justify-content:space-between;margin-top:4px}
+.cmini .btn{height:42px;border-radius:11px}
+.cap-bot{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(15,23,42,.06)}
+.cap-bot .btn{height:54px;font-size:16px;border-radius:13px}
+.cap-bot .plus{width:58px;font-size:24px;padding:0;color:#0f766e;border-color:#99f6e4;background:var(--teal-soft)}
+.sheet{position:absolute;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;animation:up .22s ease}
+@keyframes up{from{transform:translateY(24px);opacity:0}}
+.litem{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:13px;padding:10px 10px 10px 12px;margin-bottom:8px;cursor:pointer}
+.litem.cur{border-color:var(--teal);box-shadow:0 0 0 2px rgba(20,184,166,.25)}
+.litem .ln{font-family:Outfit;font-weight:700;color:#0f766e;min-width:44px}
+.litem .lt{flex:1;min-width:0;font-size:14px;line-height:1.3}
+.litem .lt small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.litem .ls{font-size:18px}
+.litem .mv{display:flex;flex-direction:column;gap:2px}
+.litem .mv button{border:1px solid var(--line);background:#f8fafc;border-radius:8px;width:36px;height:28px;font-size:14px;cursor:pointer}
+.issue{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-left:4px solid var(--err);border-radius:11px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font-size:14px}
+.issue.warn{border-left-color:#f59e0b}
+.issue b{color:var(--navy)}
+.okbox{background:var(--ok-bg);border:1px solid #bbf7d0;color:var(--ok);border-radius:13px;padding:14px;font-weight:700;margin-bottom:12px}
+.unsaved{background:var(--warn-bg);border:1px solid #fde68a;color:#78350f;border-radius:13px;padding:12px 14px;font-weight:600;margin-bottom:12px;font-size:14px}
+.sbtns{display:grid;gap:10px;margin-top:6px}
+.sbtns .btn{min-height:54px;height:auto;padding:10px 14px;font-size:16px;border-radius:13px;white-space:normal;line-height:1.25}
+.kf{display:grid;gap:12px}
+.kf label.f{font-size:12.5px}
+.kf .in{height:46px;font-size:16px;border-radius:11px}
+.kf .seg button{padding:9px 14px;font-size:14px}
+.sec{font-family:Outfit;font-weight:600;color:var(--navy);font-size:15px;margin:16px 2px 8px}
+
+</style>
+</head>
+<body>
+
+<header class="app">
+  <div class="hwrap">
+    <div class="brand">
+      <svg class="drop" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="rgba(94,234,212,.12)"/><path d="M32 12c-8 11-14 18-14 26a14 14 0 0 0 28 0c0-8-6-15-14-26z" fill="#5eead4"/></svg>
+      <div>
+        <small>NOVA · PROBENAHME</small>
+        <h1>Protokoll-Generator <span class="badge" id="verBadge"></span></h1>
+      </div>
+    </div>
+    <div class="modeswitch" id="modeSwitch">
+      <button data-mode="fb030">Legionellen<small>FB 030</small></button>
+      <button data-mode="fb031">Mibi / Chemie<small>FB 031</small></button>
+    </div>
+    <div class="hspacer"></div>
+    <div class="tpl">
+      <span class="pill miss" id="tplPill">Vorlage fehlt</span>
+      <button class="btn dark sm" id="tplBtn">Formblatt wählen …</button>
+      <button class="btn dark sm" id="kzBtn" title="Kürzel der Probenehmer">⚙ Kürzel</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="card mstart" id="mStart">
+    <h2>Probenahme vor Ort</h2>
+    <div class="mi" id="mInfo"></div>
+    <button class="btn primary mbig" id="mCap">📱 Erfassung starten</button>
+    <div class="m2">
+      <button class="btn" id="mOpen">📂 Auftrag öffnen</button>
+      <button class="btn" id="mSave">💾 Speichern</button>
+    </div>
+  </section>
+  <div class="tplwarn hide" id="tplWarn">
+    <span>⚠</span><span id="tplWarnText"></span>
+    <button class="btn sm primary" id="tplWarnBtn">Formblatt wählen …</button>
+  </div>
+  <div class="dropzone" id="drop">
+    <div class="icon">📄</div>
+    <div>
+      <div class="big">Prüfbericht (PDF) hierher ziehen oder klicken</div>
+      <div class="muted small" id="dropSub">Legionellen- oder Mibi/Chemie-Bericht – das Formblatt schaltet passend um. Alles bleibt auf diesem Rechner.</div>
+      <div class="srcinfo" id="srcInfo"></div>
+    </div>
+  </div>
+  <input type="file" id="filePdf" accept=".pdf,application/pdf" hidden multiple>
+  <input type="file" id="fileTpl" accept=".docx" hidden multiple>
+  <input type="file" id="fileJson" hidden>
+
+
+  <details class="card kopf" id="kopfCard">
+    <summary><span class="chev">▶</span><h2>Kopfdaten</h2><span class="muted small" id="kopfSum"></span></summary>
+    <div class="kgrid">
+      <label class="f">Auftraggeber / Rechnungsempfänger<textarea class="in" data-k="auftraggeber" rows="3"></textarea></label>
+      <label class="f">Betreiber (Name, Adresse, Kontakt)<textarea class="in" data-k="betreiber" rows="3"></textarea></label>
+      <label class="f">Objekt (Bezeichnung, Adresse)<textarea class="in" data-k="objekt" rows="3"></textarea></label>
+    </div>
+    <div class="kgrid2">
+      <label class="f">Auftragsnummer<input class="in" data-k="auftragsnr"></label>
+      <label class="f">Probenehmer<select class="in" data-k="probenehmer"></select></label>
+      <label class="f">Kunde des Tages<select class="in" data-k="kunde"></select></label>
+      <label class="f">Probenahmedatum<input class="in" data-k="datum" type="date"></label>
+      <label class="f">Art des Gebäudes<select class="in" data-k="gebaeude"></select></label>
+    </div>
+    <div class="radios"><span class="lbl">Untersuchungsgrund</span><div class="seg" data-seg="grund"></div>
+      <input class="in hide" data-k="grundText" placeholder="sonstige: …" style="max-width:260px;padding:4px 8px"></div>
+    <div class="radios"><span class="lbl">Übergabe an das Labor</span><div class="seg" data-seg="uebergabe"></div></div>
+  </details>
+
+  <section class="card">
+    <div class="chead">
+      <h2>Entnahmestellen <span class="muted" id="cnt"></span></h2>
+      <span class="numprev" id="numPrev"></span>
+      <div class="hspacer"></div>
+      <div class="toolbar">
+        <button class="btn sm cap-open" id="capBtn" title="Stelle für Stelle erfassen – fürs Handy gemacht">📱 Erfassen</button>
+        <button class="btn sm" id="numBtn">Probennummern vergeben</button>
+        <button class="btn sm" id="addBtn">+ Stelle</button>
+        <button class="btn sm danger" id="clearBtn">Alle Stellen entfernen</button>
+      </div>
+    </div>
+    <div class="bulk" id="bulk"></div>
+    <div class="rows">
+      <div class="rhead" id="rhead"></div>
+      <div id="rowList"></div>
+      <div class="empty" id="emptyHint">Noch keine Stellen – Prüfbericht oben hineinziehen oder „+ Stelle“.</div>
+    </div>
+  </section>
+</main>
+
+<footer><span id="footName"></span> · <a id="feedback" href="#">✉ Feedback</a></footer>
+
+<div class="actionbar">
+  <div class="abwrap">
+    <div class="info" id="abInfo">–</div>
+    <button class="btn sm" id="expBtn" title="Auftrag als JSON speichern (Dateiname aus Auftragsnummer)">💾 Auftrag speichern</button>
+    <button class="btn sm" id="impBtn">📂 Auftrag öffnen</button>
+    <button class="btn sm danger" id="resetBtn">Neu beginnen</button>
+    <button class="btn primary" id="genBtn">Formblatt erzeugen (.docx)</button>
+  </div>
+</div>
+<div class="toasts" id="toasts"></div>
+
+<div class="cap hide" id="cap">
+  <div class="cap-top">
+    <button class="cbtn" id="capClose" title="Erfassung schließen">✕</button>
+    <div class="t" id="capTitle"><b>–</b><span></span></div>
+    <button class="cbtn" id="capKopf" title="Kopfdaten">Kopf</button>
+    <button class="cbtn" id="capList" title="Alle Stellen">☰</button>
+  </div>
+  <div class="cap-prog"><i id="capProg"></i></div>
+  <div class="cap-body" id="capBody"><div class="cap-inner" id="capInner"></div></div>
+  <div class="cap-bot">
+    <button class="btn" id="capPrev">‹ Zurück</button>
+    <button class="btn plus" id="capAdd" title="neue Stelle nach dieser einfügen">＋</button>
+    <button class="btn primary" id="capNext">Weiter ›</button>
+  </div>
+  <div class="sheet hide" id="sheet">
+    <div class="cap-top">
+      <button class="cbtn" id="sheetClose">‹</button>
+      <div class="t"><b id="sheetTitle">–</b><span id="sheetSub"></span></div>
+      <span style="width:46px"></span>
+    </div>
+    <div class="cap-body"><div class="cap-inner" id="sheetBody"></div></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const APP = { name: "Probenahmeprotokoll-Generator", version: "2.0.0", mail: "cryptopower@outlook.de" };
+const LS_KEY = "fb030gen.state.v1", LS_SET = "fb030gen.settings.v1";
+const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const XMLNS_XML = "http://www.w3.org/XML/1998/namespace";
+
+// ---------------------------------------------------------------- Formblätter
+const MODES = {
+  fb030: { label: "Legionellen", doc: "FB 030", prefix: "FB030",
+    meas: [["uhrzeit", "Uhrzeit"], ["ablauf", "Ablaufvol."], ["temp", "Temp. °C"], ["konst", "konst. °C"]],
+    chips: ["wasserart", "zweck", "desinf"], umfang: false },
+  fb031: { label: "Mibi / Chemie", doc: "FB 031", prefix: "FB031",
+    meas: [["uhrzeit", "Uhrzeit"], ["temp", "Temp. °C"], ["ph", "pH-Wert"], ["lf", "Leitf. µS/cm"]],
+    chips: ["zweck", "desinf"], umfang: true, vorort: true },
+};
+const CHECK = { wasserart: ["KW", "WW", "MW"], zweck: ["A", "B", "C"], desinf: ["T", "C", "O"] };
+const CHIP_LABEL = { wasserart: "Wasser", zweck: "Zweck", desinf: "Desinf." };
+// Reihenfolge wichtig: „konstante Temperatur“ vor „Temperatur“
+const HEADER_KEYS = [["proben", "probennr"], ["entnahme", "stelle"], ["uhrzeit", "uhrzeit"], ["wasserart", "wasserart"],
+  ["zweck", "zweck"], ["desinf", "desinf"], ["ablauf", "ablauf"], ["konstant", "konst"], ["temperatur", "temp"],
+  ["ph-wert", "ph"], ["leitf", "lf"], ["analysen", "umfang"], ["bemerk", "bemerkung"]];
+const MIBI_EXTRA = { "": "Mibi (Standard)", ent: "inkl. Enterokokken", pse: "inkl. Pseudomonas aeruginosa", komplett: "komplett (inkl. Enterokokken + Pseudomonas)" };
+const MIBI_EXTRA_TEXT = { ent: "Mibi inkl. Enterokokken", pse: "Mibi inkl. Pseudomonas aeruginosa", komplett: "Mibi komplett (inkl. Enterokokken und Pseudomonas aeruginosa)" };
+const VORORT = [["geruch", "Geruch"], ["geschmack", "Geschmack"], ["truebung", "Trübung"], ["faerbung", "Färbung"]];
+const VO_OPTS = {
+  geruch: ["ohne", "schwach chlorig", "chlorig", "muffig", "erdig", "faulig", "metallisch", "nicht geprüft"],
+  geschmack: ["ohne", "nicht geprüft", "schwach metallisch", "metallisch", "chlorig", "salzig", "bitter"],
+  truebung: ["ohne", "schwach getrübt", "getrübt", "stark getrübt"],
+  faerbung: ["ohne", "schwach gelblich", "gelblich", "bräunlich", "rötlich", "grau"],
+};
+function voSelect(k, val) {
+  const opts = VO_OPTS[k].slice();
+  if (val && !opts.includes(val)) opts.push(val);
+  return `<select class="sel" data-vo="${k}">${opts.map(o => `<option ${o === val ? "selected" : ""}>${esc(o)}</option>`).join("")}<option value="__custom">✎ eigener Text …</option></select>`;
+}
+const DEFAULT_KZ = { "Marco Neudecker": "N", "Marcel Blum": "B", "Mirja Nowak": "M", "Nico Schmid": "S" };
+const RPR_ORDER = ["rStyle","rFonts","b","bCs","i","iCs","caps","smallCaps","strike","dstrike","outline","shadow","emboss",
+  "imprint","noProof","snapToGrid","vanish","webHidden","color","spacing","w","kern","position","sz","szCs","highlight","u",
+  "effect","bdr","shd","fitText","vertAlign","rtl","cs","em","lang","eastAsianLayout","specVanish","oMath"];
+const TRPR_ORDER = ["cnfStyle","divId","gridBefore","gridAfter","wBefore","wAfter","cantSplit","trHeight","tblHeader",
+  "tblCellSpacing","jc","hidden","ins","del","trPrChange"];
+const SDTPR_ORDER = ["rPr","alias","tag","id","lock","placeholder","temporary","showingPlcHdr","dataBinding","label","tabIndex",
+  "docPartObj","docPartList","dropDownList","comboBox","date","text","richText","picture","group","citation","bibliography","equation"];
+
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+
+// ---------------------------------------------------------------- Zustand
+let uid = Date.now();
+function emptyKopf() { return { auftraggeber: "", betreiber: "", objekt: "", auftragsnr: "", probenehmer: "", kunde: "1", datum: "", gebaeude: "", grund: "", grundText: "", uebergabe: "Kurierdienst" }; }
+function emptyState() { return { mode: "fb030", kopf: emptyKopf(), rows: [], source: null }; }
+function newRow(p = {}) {
+  return Object.assign({ id: "r" + (uid++), probennr: "", numAuto: true, stelle: "", uhrzeit: "", wasserart: "", zweck: "", desinf: "",
+    ablauf: "", temp: "", konst: "", ph: "", lf: "", mibi: false, metalle: false, mibiExtra: "",
+    vorort: null, bemerkung: "", ref: null }, p);
+}
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(LS_KEY));
+    if (s && s.rows) {
+      const st = Object.assign(emptyState(), s);
+      st.kopf = Object.assign(emptyKopf(), s.kopf || {});
+      st.rows = s.rows.map(r => newRow(r));
+      return st;
+    }
+  } catch (e) {}
+  return emptyState();
+}
+let state = loadState();
+let settings = (() => { try { return Object.assign({ kz: { ...DEFAULT_KZ } }, JSON.parse(localStorage.getItem(LS_SET)) || {}); } catch (e) { return { kz: { ...DEFAULT_KZ } }; } })();
+const templates = { fb030: null, fb031: null };
+let saveTimer = null;
+function save() {
+  state.changedAt = Date.now();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} }, 250);
+  updateInfo();
+}
+const M = () => MODES[state.mode];
+const T = () => templates[state.mode];
+
+// ---------------------------------------------------------------- UI-Hilfen
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function toast(msg, kind = "") {
+  const t = document.createElement("div"); t.className = "toast " + kind; t.textContent = msg;
+  const small = matchMedia("(max-width:760px)").matches;
+  if (small) $$("#toasts .toast").forEach(o => o.remove());   // am Handy nur die neueste Meldung
+  $("#toasts").appendChild(t);
+  setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 320); }, small ? 2400 : 3800);
+}
+function modal(title, html, buttons, onOpen) {
+  return new Promise(res => {
+    const bg = document.createElement("div"); bg.className = "modal-bg";
+    bg.innerHTML = `<div class="modal"><h3>${esc(title)}</h3><div>${html}</div><div class="mbtns"></div></div>`;
+    const box = bg.querySelector(".mbtns");
+    buttons.forEach(b => {
+      const btn = document.createElement("button"); btn.className = "btn " + (b.cls || ""); btn.textContent = b.label;
+      btn.onclick = () => { const v = typeof b.value === "function" ? b.value(bg) : b.value; bg.remove(); res(v); };
+      box.appendChild(btn);
+    });
+    bg.addEventListener("click", e => { if (e.target === bg) { bg.remove(); res(null); } });
+    document.body.appendChild(bg);
+    onOpen && onOpen(bg);
+    box.lastChild && box.lastChild.focus();
+  });
+}
+
+// ---------------------------------------------------------------- Vorlagen (IndexedDB)
+function idb() { return new Promise((res, rej) => { const r = indexedDB.open("fb030gen", 1); r.onupgradeneeded = () => r.result.createObjectStore("files"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbPut(k, v) { const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction("files", "readwrite"); tx.objectStore("files").put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
+async function idbGet(k) { const db = await idb(); return new Promise((res, rej) => { const q = db.transaction("files").objectStore("files").get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+
+async function addTemplate(name, bytes, persist = true, source = "datei") {
+  try {
+    const info = await inspectTemplate(bytes);
+    if (!info.mode) throw new Error("weder FB 030 noch FB 031 erkannt");
+    templates[info.mode] = { name, bytes, info, source };
+    if (persist) await idbPut("tpl_" + info.mode, { name, bytes, date: Date.now(), source });
+    renderTemplatePill(); fillKopfLists();
+    return info.mode;
+  } catch (e) { console.error(e); toast(`„${name}“ ist kein passendes Formblatt: ${e.message}`, "err"); return null; }
+}
+function renderTemplatePill() {
+  const p = $("#tplPill"), t = T();
+  const w = $("#tplWarn");
+  if (w) {
+    w.classList.toggle("hide", !!t);
+    $("#tplWarnText").innerHTML = `Für <b>${M().label}</b> ist in diesem Browser noch kein Formblatt <b>${M().doc}</b> hinterlegt. Einmal auswählen – oder die .docx einfach ins Fenster ziehen. Der Browser merkt es sich.`;
+    $("#tplWarnBtn").textContent = `${M().doc} wählen …`;
+  }
+  if (t) { p.className = "pill ok"; p.textContent = `✓ ${M().doc}${t.info.version ? " · Version " + t.info.version : ""}`; p.title = t.name + (t.source === "server" ? " (automatisch neben dem Tool geladen)" : ""); $("#tplBtn").textContent = "ändern"; }
+  else { p.className = "pill miss"; p.textContent = `${M().doc} fehlt`; p.title = ""; $("#tplBtn").textContent = "Formblatt wählen …"; }
+}
+
+// ---------------------------------------------------------------- Word-XML
+const ln = el => el.localName;
+const kids = (el, name) => [...el.childNodes].filter(n => n.nodeType === 1 && n.namespaceURI === W && n.localName === name);
+const all = (el, name) => [...el.getElementsByTagNameNS(W, name)];
+const wAttr = (el, a) => el.getAttributeNS(W, a) || el.getAttribute("w:" + a);
+function wEl(doc, name, attrs) { const e = doc.createElementNS(W, "w:" + name); if (attrs) for (const [k, v] of Object.entries(attrs)) e.setAttributeNS(W, "w:" + k, v); return e; }
+function pText(p) {
+  let s = "";
+  const walk = n => { for (const c of n.childNodes) { if (c.nodeType !== 1) continue;
+    if (c.namespaceURI === W && c.localName === "t") s += c.textContent;
+    else if (c.namespaceURI === W && c.localName === "tab") s += " ";
+    else if (c.namespaceURI === W && c.localName === "br") s += "\n";
+    else walk(c); } };
+  walk(p); return s;
+}
+function tcText(tc) { const l = all(tc, "p").map(p => pText(p).replace(/\s+$/, "")); while (l.length && !l[l.length - 1].trim()) l.pop(); return l.join("\n"); }
+function labelTc(tbl, label) { return all(tbl, "tc").find(tc => tcText(tc).trim().toLowerCase().startsWith(label.toLowerCase())) || null; }
+function isHeaderTr(tr) { const tcs = kids(tr, "tc"); return tcs.length >= 2 && tcText(tcs[0]).toLowerCase().startsWith("proben") && tcText(tcs[1]).toLowerCase().includes("entnahme"); }
+function stellenTables(doc) { return all(doc.documentElement, "tbl").filter(t => { const tr = kids(t, "tr")[0]; return tr && isHeaderTr(tr); }); }
+function gridCells(tr) {
+  // Zellen mit Rasterposition – nötig, weil im FB 031 zwei Datenzellen unter einer Überschrift stehen
+  let pos = 0;
+  const trpr = kids(tr, "trPr")[0], gb = trpr && kids(trpr, "gridBefore")[0];
+  if (gb) pos = parseInt(wAttr(gb, "val") || "0", 10);
+  return kids(tr, "tc").map(tc => {
+    const pr = kids(tc, "tcPr")[0], gs = pr && kids(pr, "gridSpan")[0];
+    const span = gs ? parseInt(wAttr(gs, "val") || "1", 10) : 1;
+    const c = { tc, start: pos, end: pos + span }; pos += span; return c;
+  });
+}
+function headerMap(tr) {
+  const used = new Set(), ranges = [];
+  for (const c of gridCells(tr)) {
+    const t = tcText(c.tc).toLowerCase().replace(/\n/g, " ");
+    for (const [needle, key] of HEADER_KEYS) if (t.includes(needle) && !used.has(key)) { used.add(key); ranges.push({ key, start: c.start, end: c.end }); break; }
+  }
+  return ranges;
+}
+function checkboxes(tc) { const o = []; for (const p of all(tc, "p")) { const cb = all(p, "checkBox")[0]; if (cb) o.push([pText(p).trim(), cb]); } return o; }
+const cbLabel = l => l.replace(/[\d\s]+$/, "").trim().toUpperCase();
+function cbSet(cb, on) { let ch = kids(cb, "checked")[0]; if (!ch) { ch = wEl(cb.ownerDocument, "checked"); cb.appendChild(ch); } ch.setAttributeNS(W, "w:val", on ? "1" : "0"); }
+function findSdt(root, tag, hasDate) {
+  for (const sdt of all(root, "sdt")) { const pr = kids(sdt, "sdtPr")[0]; if (!pr) continue;
+    if (tag) { const t = kids(pr, "tag")[0]; if (t && wAttr(t, "val") === tag) return sdt; }
+    if (hasDate && kids(pr, "date")[0]) return sdt; }
+  return null;
+}
+function sdtItems(sdt) { return sdt ? all(sdt, "listItem").map(li => wAttr(li, "displayText")).filter(Boolean) : []; }
+function insertOrdered(parent, child, order) {
+  const idx = order.indexOf(ln(child));
+  for (const sib of [...parent.childNodes]) if (sib.nodeType === 1 && order.includes(ln(sib)) && order.indexOf(ln(sib)) > idx) { parent.insertBefore(child, sib); return child; }
+  parent.appendChild(child); return child;
+}
+function paraRpr(p) { const ppr = kids(p, "pPr")[0]; return ppr ? kids(ppr, "rPr")[0] : null; }
+function makeRun(doc, text, rprSrc, bold, size) {
+  const r = wEl(doc, "r"), rpr = wEl(doc, "rPr");
+  if (rprSrc) for (const c of rprSrc.childNodes) if (c.nodeType === 1 && RPR_ORDER.includes(ln(c))) rpr.appendChild(c.cloneNode(true));
+  if (bold !== undefined && bold !== null) for (const t of ["b", "bCs"]) { const e = kids(rpr, t)[0]; if (bold && !e) insertOrdered(rpr, wEl(doc, t), RPR_ORDER); if (!bold && e) rpr.removeChild(e); }
+  if (size) for (const t of ["sz", "szCs"]) { let e = kids(rpr, t)[0]; if (!e) e = insertOrdered(rpr, wEl(doc, t), RPR_ORDER); e.setAttributeNS(W, "w:val", String(size)); }
+  r.appendChild(rpr);
+  const tEl = wEl(doc, "t"); tEl.setAttributeNS(XMLNS_XML, "xml:space", "preserve"); tEl.textContent = text; r.appendChild(tEl);
+  return r;
+}
+function clearRuns(p) { for (const c of [...p.childNodes]) if (!(c.nodeType === 1 && ln(c) === "pPr")) p.removeChild(c); }
+function setCellLines(tc, lines) {
+  // lines: [{text, size}]
+  const doc = tc.ownerDocument, ps = kids(tc, "p"), first = ps[0];
+  ps.slice(1).forEach(p => tc.removeChild(p));
+  clearRuns(first);
+  const proto = first.cloneNode(true);
+  if (!lines.length) return;
+  let prev = first;
+  lines.forEach((ln_, i) => {
+    const p = i === 0 ? first : proto.cloneNode(true);
+    if (ln_.text) p.appendChild(makeRun(doc, ln_.text, paraRpr(first), null, ln_.size || 18));
+    if (i > 0) { prev.after(p); prev = p; }
+  });
+}
+const toLines = (text, size) => String(text || "").split("\n").map(t => ({ text: t, size }));
+function leadingLabels(tc) {
+  let n = 0;
+  for (const p of kids(tc, "p")) { if (/^(Auftraggeber|Betreiber|Objekt)|^Name, Adresse|^Bezeichnung, Adresse/i.test(pText(p).trim())) n++; else break; }
+  return Math.max(n, 1);
+}
+function setBlock(tc, text) {
+  const doc = tc.ownerDocument, ps = kids(tc, "p"), keep = leadingLabels(tc);
+  const proto = (ps[keep] || ps[ps.length - 1]).cloneNode(true); clearRuns(proto);
+  ps.slice(keep).forEach(p => tc.removeChild(p));
+  for (const line of String(text || "").split("\n")) {
+    const p = proto.cloneNode(true);
+    if (line) p.appendChild(makeRun(doc, line, paraRpr(proto), true, 20));
+    tc.appendChild(p);
+  }
+}
+function setSdtEmpty(sdt, ph) {
+  if (!sdt) return;
+  const doc = sdt.ownerDocument, pr = kids(sdt, "sdtPr")[0];
+  if (pr && !kids(pr, "showingPlcHdr")[0]) insertOrdered(pr, wEl(doc, "showingPlcHdr"), SDTPR_ORDER);
+  const de = pr && kids(pr, "date")[0];
+  if (de) { de.removeAttributeNS(W, "fullDate"); de.removeAttribute("w:fullDate"); }
+  const runs = all(kids(sdt, "sdtContent")[0], "r"); if (!runs.length) return;
+  const keep = runs[0]; runs.slice(1).forEach(r => r.parentNode.removeChild(r));
+  let rpr = kids(keep, "rPr")[0]; if (!rpr) { rpr = wEl(doc, "rPr"); keep.insertBefore(rpr, keep.firstChild); }
+  let st = kids(rpr, "rStyle")[0]; if (!st) st = insertOrdered(rpr, wEl(doc, "rStyle"), RPR_ORDER);
+  st.setAttributeNS(W, "w:val", "Platzhaltertext");
+  let ts = kids(keep, "t"); if (!ts.length) { const t = wEl(doc, "t"); keep.appendChild(t); ts = [t]; }
+  ts.slice(1).forEach(t => keep.removeChild(t)); ts[0].textContent = ph;
+}
+function setSdtText(sdt, text, isList = true) {
+  if (!sdt) return;
+  if (!text) { setSdtEmpty(sdt, isList ? "Wählen Sie ein Element aus." : "Klicken oder tippen Sie, um ein Datum einzugeben."); return; }
+  const pr = kids(sdt, "sdtPr")[0], ph = pr && kids(pr, "showingPlcHdr")[0]; if (ph) pr.removeChild(ph);
+  const runs = all(kids(sdt, "sdtContent")[0], "r"); if (!runs.length) return;
+  const keep = runs[0]; runs.slice(1).forEach(r => r.parentNode.removeChild(r));
+  const rpr = kids(keep, "rPr")[0];
+  if (rpr) { const st = kids(rpr, "rStyle")[0]; if (st && ["Platzhaltertext", "PlaceholderText"].includes(wAttr(st, "val"))) rpr.removeChild(st); }
+  let ts = kids(keep, "t"); if (!ts.length) { const t = wEl(keep.ownerDocument, "t"); keep.appendChild(t); ts = [t]; }
+  ts.slice(1).forEach(t => keep.removeChild(t)); ts[0].textContent = text;
+}
+function setAfterColon(tc, value) {
+  const p = kids(tc, "p")[0], runs = kids(p, "r"), idx = runs.findIndex(r => pText(r).includes(":"));
+  if (idx < 0) return;
+  const lrpr = kids(runs[idx], "rPr")[0];
+  runs.slice(idx + 1).forEach(r => p.removeChild(r)); kids(p, "proofErr").forEach(e => p.removeChild(e));
+  if (value) p.appendChild(makeRun(tc.ownerDocument, (/\s$/.test(pText(runs[idx])) ? "" : " ") + value, lrpr, true, 20));
+}
+function markerOptions(p) {
+  const ts = all(p, "t"); let full = "";
+  const spans = ts.map(t => { const s = [t, full.length]; full += t.textContent; return s; });
+  const marks = [...full.matchAll(/(?<=[\s:])([OX☒☐●○])(?=\s)/g)];
+  return marks.map((m, i) => {
+    const end = i + 1 < marks.length ? marks[i + 1].index : full.length;
+    let owner = null;
+    for (const [t, start] of spans) if (start <= m.index && m.index < start + t.textContent.length) owner = [t, m.index - start];
+    return { label: full.slice(m.index + 1, end).trim(), on: "X☒●".includes(m[1]), owner };
+  });
+}
+function setMarker(owner, on) { const [t, i] = owner, s = t.textContent; t.textContent = s.slice(0, i) + (on ? "X" : "O") + s.slice(i + 1); }
+function markRowRepeat(tbl) {
+  kids(tbl, "tr").forEach((tr, i) => {
+    let trpr = kids(tr, "trPr")[0];
+    if (!trpr) { trpr = wEl(tr.ownerDocument, "trPr"); const ex = kids(tr, "tblPrEx")[0]; if (ex) ex.after(trpr); else tr.insertBefore(trpr, tr.firstChild); }
+    const tag = i === 0 ? "tblHeader" : "cantSplit";
+    if (!kids(trpr, tag)[0]) insertOrdered(trpr, wEl(tr.ownerDocument, tag), TRPR_ORDER);
+  });
+}
+async function readDocXml(bytes) {
+  const zip = await JSZip.loadAsync(bytes), f = zip.file("word/document.xml");
+  if (!f) throw new Error("keine Word-Datei");
+  const doc = new DOMParser().parseFromString(await f.async("string"), "application/xml");
+  if (doc.getElementsByTagName("parsererror").length) throw new Error("Word-Inhalt nicht lesbar");
+  return { zip, doc };
+}
+async function inspectTemplate(bytes) {
+  const { zip, doc } = await readDocXml(bytes);
+  if (!stellenTables(doc).length) throw new Error("keine Tabelle für Entnahmestellen gefunden");
+  const head = all(doc.documentElement, "tbl")[0];
+  const lists = { probenehmer: sdtItems(findSdt(head, "Probenehmer")), gebaeude: sdtItems(findSdt(head, "Gebäude-Bezeichnung")) };
+  for (const [key, label] of [["grund", "Untersuchungsgrund"], ["uebergabe", "Übergabe"]]) {
+    const tc = labelTc(head, label); lists[key] = tc ? markerOptions(kids(tc, "p")[0]).map(o => o.label) : [];
+  }
+  let version = "", mode = null;
+  for (const name of Object.keys(zip.files).filter(n => /^word\/header\d*\.xml$/.test(n))) {
+    // Textstücke eines Absatzes lückenlos zusammensetzen („FB 0“ + „3“ + „1“ → „FB 031“)
+    const txt = (await zip.file(name).async("string")).replace(/<w:tab\/>/g, " ").replace(/<\/w:(p|tc)>/g, " ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+    const v = txt.match(/Version\s+(\d+)/); if (v && !version) version = v[1];
+    const f = txt.match(/FB\s*0?(30|31)\b/); if (f && !mode) mode = "fb0" + f[1];
+  }
+  return { version, lists, mode };
+}
+
+const FS_CELL = 20, FS_BEM = 18;   // Schriftgrad in halben Punkt: 10 pt in den Feldern, 9 pt freie Bemerkung (Vor-Ort/Mibi-Zusatz bleiben klein)
+function bemerkungLines(r, mode) {
+  const lines = [];
+  if (mode === "fb031" && r.mibi && r.mibiExtra) lines.push({ text: MIBI_EXTRA_TEXT[r.mibiExtra], size: 14 });
+  if (mode === "fb031" && r.vorort && r.vorort.on) for (const [k, label] of VORORT) if (r.vorort[k]) lines.push({ text: `${label}: ${r.vorort[k]}`, size: 14 });
+  for (const t of String(r.bemerkung || "").split("\n")) if (t.trim()) lines.push({ text: t, size: FS_BEM });
+  return lines;
+}
+
+
+// ---------------------------------------------------------------- Seiten: Zeilen auffüllen + Seitenzahlen
+const trH = tr => { const p = kids(tr, "trPr")[0], h = p && kids(p, "trHeight")[0]; return h ? parseInt(wAttr(h, "val") || "0", 10) : 0; };
+const tcW = tc => { const p = kids(tc, "tcPr")[0], w = p && kids(p, "tcW")[0]; return w ? parseInt(wAttr(w, "w") || "0", 10) : 0; };
+let _mctx = null;
+function wrapCount(text, size, widthTw) {
+  // Zeilenumbruch wie in Word nachbilden (Arial, Wortumbruch); Breiten in twips
+  if (!_mctx) { _mctx = document.createElement("canvas").getContext("2d"); _mctx.font = "100px Arial, 'Liberation Sans', Helvetica, sans-serif"; }
+  const tw = s => _mctx.measureText(s).width / 100 * (size / 2) * 20;
+  const words = String(text || "").split(/\s+/).filter(Boolean); if (!words.length) return 1;
+  let n = 1, cur = "";
+  for (const w of words) { const t = cur ? cur + " " + w : w; if (tw(t) <= widthTw || !cur) cur = t; else { n++; cur = w; } while (tw(cur) > widthTw && cur.length > 1) { n++; cur = cur.slice(Math.floor(cur.length * widthTw / tw(cur))); } }
+  return n;
+}
+function estRowHeight(r, mode, widths) {
+  // Zeilenhöhe in twips (Arial, einfacher Zeilenabstand ≈ 1,15 × Schriftgröße), leicht vorsichtig
+  const cell = (lines, w) => lines.reduce((h, l) => h + wrapCount(l.text, l.size, Math.max(300, (w || 2000) - 230)) * l.size * 11.5, 0);
+  const hs = [cell(toLines(r.stelle, FS_CELL), widths.stelle)];
+  if (widths.bemerkung) hs.push(cell(bemerkungLines(r, mode), widths.bemerkung));
+  return Math.max(...hs) * 1.03 + 30;
+}
+function tinyPara(doc, after) {
+  let ppr = kids(after, "pPr")[0]; if (!ppr) { ppr = wEl(doc, "pPr"); after.insertBefore(ppr, after.firstChild); }
+  kids(ppr, "spacing").forEach(e => ppr.removeChild(e));
+  const sp = wEl(doc, "spacing", { before: "0", after: "0", line: "20", lineRule: "exact" });
+  const pst = kids(ppr, "pStyle")[0], kn = ["keepNext", "keepLines", "pageBreakBefore", "framePr", "widowControl", "numPr", "suppressLineNumbers", "pBdr", "shd", "tabs", "suppressAutoHyphens", "kinsoku", "wordWrap", "overflowPunct", "topLinePunct", "autoSpaceDE", "autoSpaceDN", "bidi", "adjustRightInd", "snapToGrid"];
+  let ref = null; for (const c of ppr.childNodes) if (c.nodeType === 1 && c !== pst && !kn.includes(ln(c))) { ref = c; break; }
+  ppr.insertBefore(sp, ref);
+  let rpr = kids(ppr, "rPr")[0]; if (!rpr) { rpr = wEl(doc, "rPr"); const sp2 = kids(ppr, "sectPr")[0]; ppr.insertBefore(rpr, sp2 || null); }
+  for (const t of ["sz", "szCs"]) { let e = kids(rpr, t)[0]; if (!e) e = insertOrdered(rpr, wEl(doc, t), RPR_ORDER); e.setAttributeNS(W, "w:val", "2"); }
+}
+function pageBreakPara(doc) {
+  // winziger Absatz mit „Seitenumbruch oberhalb“: trennt die Tabellen und startet das nächste Blatt
+  const p = wEl(doc, "p"), ppr = wEl(doc, "pPr"), rpr = wEl(doc, "rPr");
+  ppr.appendChild(wEl(doc, "pageBreakBefore"));
+  ppr.appendChild(wEl(doc, "spacing", { before: "0", after: "0", line: "20", lineRule: "exact" }));
+  rpr.appendChild(wEl(doc, "sz", { val: "2" })); rpr.appendChild(wEl(doc, "szCs", { val: "2" }));
+  ppr.appendChild(rpr); p.appendChild(ppr); return p;
+}
+function layoutTables(doc, mode, rows) {
+  const tables = stellenTables(doc), main = tables[0], body = main.parentNode;
+  // Vorlage in Blätter zerlegen: Kopfzeile + Datenzeilen je Blatt (z. B. FB 030: 5, dann je 8)
+  const segs = [];
+  for (const t of tables) for (const tr of kids(t, "tr")) { if (isHeaderTr(tr)) segs.push({ hdr: tr, rows: [], tbl: t }); else if (segs.length) segs[segs.length - 1].rows.push(tr); }
+  const p1 = segs[0].rows, contSeg = segs.find((g, i) => i > 0 && g.rows.length) || segs[0];
+  const cont = contSeg.rows.map(tr => tr.cloneNode(true)), contHdr = contSeg.hdr.cloneNode(true);
+  const shell = contSeg.tbl.cloneNode(true); kids(shell, "tr").forEach(tr => shell.removeChild(tr));
+  const sum = a => a.reduce((n, tr) => n + trH(tr), 0);
+  const cap1 = sum(p1), capN = sum(cont);
+  const protoH = trH(cont[cont.length - 1]) || 600;
+  const hm = headerMap(segs[0].hdr), widths = {};
+  for (const c of gridCells(cont[cont.length - 1])) { const h = hm.find(h => c.start >= h.start && c.start < h.end); if (h && !widths[h.key]) widths[h.key] = tcW(c.tc); }
+  // alles außer Blatt 1 entfernen, die Folgeblätter werden unten genau nach Vorlage neu aufgebaut
+  const keep = new Set(p1);
+  for (const tr of kids(main, "tr").slice(1)) if (!keep.has(tr)) main.removeChild(tr);
+  let sect = null;
+  const lastTbl = tables[tables.length - 1];
+  if (lastTbl !== main) {
+    let n = main.nextSibling;
+    while (n) { const nx = n.nextSibling; if (n.nodeType === 1) { const sp = all(n, "sectPr")[0]; if (sp && !sect && kids(sp, "headerReference").length) sect = sp; } const stop = n === lastTbl; body.removeChild(n); if (stop) break; n = nx; }
+  }
+  const finalSect = kids(body, "sectPr")[0];
+  if (sect && finalSect && !kids(finalSect, "headerReference").length && !kids(finalSect, "footerReference").length)
+    [...kids(sect, "headerReference"), ...kids(sect, "footerReference")].reverse().forEach(e => finalSect.insertBefore(e.cloneNode(true), finalSect.firstChild));
+  let after = main.nextSibling; while (after && after.nodeType !== 1) after = after.nextSibling;
+  if (!after || ln(after) !== "p") { const p = wEl(doc, "p"); main.after(p); after = p; }
+  tinyPara(doc, after);
+  // Stellen auf Blätter verteilen: feste Zeilenzahl je Blatt wie im Formblatt; nur wenn Einträge sehr hoch werden, weniger
+  const capCnt = pg => pg === 0 ? p1.length : cont.length;
+  const capH = pg => pg === 0 ? cap1 : capN;
+  const slotH = (pg, j) => pg === 0 ? (p1[j] ? trH(p1[j]) || protoH : protoH) : (trH(cont[j % cont.length]) || protoH);
+  const counts = [0]; let pg = 0, used = 0;
+  rows.forEach(r => {
+    const e = estRowHeight(r, mode, widths);
+    let j = counts[pg], h = Math.max(slotH(pg, j), e);
+    if (j > 0 && (j >= capCnt(pg) || used + h > capH(pg) + 1)) { pg++; counts.push(0); used = 0; j = 0; h = Math.max(slotH(pg, 0), e); }
+    counts[pg]++; used += h;
+  });
+  while (counts[pg] < capCnt(pg)) { const h = slotH(pg, counts[pg]); if (used + h > capH(pg) + 1) break; used += h; counts[pg]++; }
+  // Blatt 1
+  for (const tr of p1.slice(counts[0])) main.removeChild(tr);
+  markRowRepeat(main);
+  const out = [main];
+  // Folgeblätter: eigene Tabelle mit Kopfzeile und Zeilen genau wie in der Vorlage
+  let prev = main;
+  for (let k = 1; k < counts.length; k++) {
+    const t = shell.cloneNode(true); t.appendChild(contHdr.cloneNode(true));
+    for (let jj = 0; jj < counts[k]; jj++) t.appendChild(cont[jj % cont.length].cloneNode(true));
+    markRowRepeat(t);
+    const br = pageBreakPara(doc); prev.after(br); br.after(t); prev = t; out.push(t);
+  }
+  const slotsPrepared = [];
+  for (const t of out) { const trs = kids(t, "tr"), h = headerMap(trs[0]); for (const tr of trs.slice(1)) slotsPrepared.push([tr, h]); }
+  return { slotsPrepared, pages: counts.length };
+}
+function fieldRuns(doc, rpr, instr, shown) {
+  const mk = (child) => { const r = wEl(doc, "r"); if (rpr) r.appendChild(rpr.cloneNode(true)); r.appendChild(child); return r; };
+  const it = wEl(doc, "instrText"); it.setAttributeNS(XMLNS_XML, "xml:space", "preserve"); it.textContent = ` ${instr} `;
+  const t = wEl(doc, "t"); t.textContent = shown;
+  return [mk(wEl(doc, "fldChar", { fldCharType: "begin" })), mk(it), mk(wEl(doc, "fldChar", { fldCharType: "separate" })), mk(t), mk(wEl(doc, "fldChar", { fldCharType: "end" }))];
+}
+function setPageFields(zip, files) {
+  for (const [name, xml] of files) {
+    if (!/Seite/.test(xml)) continue;
+    const doc = new DOMParser().parseFromString(xml, "application/xml");
+    if (doc.getElementsByTagName("parsererror").length) continue;
+    let changed = false;
+    for (const p of all(doc.documentElement, "p")) {
+      if (!/^\s*Seite\s*_+\s*von:?\s*_+\s*$/.test(pText(p))) continue;
+      const r0 = kids(p, "r")[0], rpr = r0 && kids(r0, "rPr")[0];
+      clearRuns(p);
+      const txt = s => { const r = wEl(doc, "r"); if (rpr) r.appendChild(rpr.cloneNode(true)); const t = wEl(doc, "t"); t.setAttributeNS(XMLNS_XML, "xml:space", "preserve"); t.textContent = s; r.appendChild(t); return r; };
+      [txt("Seite "), ...fieldRuns(doc, rpr, "PAGE", "1"), txt(" von "), ...fieldRuns(doc, rpr, "NUMPAGES", "1")].forEach(r => p.appendChild(r));
+      changed = true;
+    }
+    if (!changed) continue;
+    let out = new XMLSerializer().serializeToString(doc);
+    if (!out.startsWith("<?xml")) out = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' + out;
+    zip.file(name, out);
+  }
+}
+
+async function buildDocx(mode, kopf, rows) {
+  const { zip, doc } = await readDocXml(templates[mode].bytes);
+  const head = all(doc.documentElement, "tbl")[0];
+  let tc;
+  if ((tc = labelTc(head, "Auftraggeber"))) setBlock(tc, kopf.auftraggeber);
+  if ((tc = labelTc(head, "Betreiber"))) setBlock(tc, kopf.betreiber);
+  if ((tc = labelTc(head, "Objekt"))) {
+    const sdt = findSdt(tc, "Gebäude-Bezeichnung");
+    const direct = [...tc.childNodes].filter(n => n.nodeType === 1 && (ln(n) === "p" || ln(n) === "sdt"));
+    const at = sdt && direct.includes(sdt) ? direct.indexOf(sdt) : leadingLabels(tc) - 1;
+    let proto = null;
+    for (const n of direct.slice(at + 1)) if (ln(n) === "p") { proto = proto || n.cloneNode(true); tc.removeChild(n); }
+    if (!proto) proto = direct[Math.min(1, direct.length - 1)].cloneNode(true);
+    clearRuns(proto);
+    for (const line of String(kopf.objekt || "").split("\n")) { const p = proto.cloneNode(true); if (line) p.appendChild(makeRun(doc, line, paraRpr(proto), true, 18)); tc.appendChild(p); }
+    setSdtText(sdt, kopf.gebaeude);
+  }
+  if ((tc = labelTc(head, "Auftragsnummer"))) setAfterColon(tc, kopf.auftragsnr);
+  setSdtText(findSdt(head, "Probenehmer"), kopf.probenehmer);
+  const dsdt = findSdt(head, null, true);
+  if (dsdt) {
+    setSdtText(dsdt, kopf.datum ? kopf.datum.split("-").reverse().join(".") : "", false);
+    const de = kids(kids(dsdt, "sdtPr")[0], "date")[0];
+    if (de && kopf.datum) de.setAttributeNS(W, "w:fullDate", kopf.datum + "T00:00:00Z");
+  }
+  for (const [key, label] of [["grund", "Untersuchungsgrund"], ["uebergabe", "Übergabe"]]) {
+    const t = labelTc(head, label); if (!t) continue;
+    const p = kids(t, "p")[0];
+    const opts = markerOptions(p);
+    for (const o of opts) if (o.owner) setMarker(o.owner, !!kopf[key] && o.label === kopf[key]);
+    // Freitext nur, wenn es die Option „sonstige:“ in diesem Formblatt auch gibt
+    if (key === "grund" && kopf.grundText && /:$/.test(kopf.grund || "") && opts.some(o => o.label === kopf.grund))
+      p.appendChild(makeRun(doc, " " + kopf.grundText, null, true, 20));
+  }
+
+  const { slotsPrepared, pages } = layoutTables(doc, mode, rows);
+  setPageFields(zip, await Promise.all(Object.keys(zip.files).filter(n => /^word\/footer\d*\.xml$/.test(n)).map(async n => [n, await zip.file(n).async("string")])));
+
+  const slots = slotsPrepared;
+  slots.forEach(([tr, hm], idx) => {
+    const r = rows[idx] || null;
+    const groups = {};
+    for (const c of gridCells(tr)) { const h = hm.find(h => c.start >= h.start && c.start < h.end); if (h) (groups[h.key] = groups[h.key] || []).push(c.tc); }
+    for (const [key, cells] of Object.entries(groups)) {
+      const boxes = cells.flatMap(checkboxes);
+      if (boxes.length) {
+        let chosen = new Set();
+        if (r) {
+          if (key === "umfang") { if (r.mibi) chosen.add("MIBI"); if (r.metalle) chosen.add("METALLE"); }
+          else chosen = new Set(String(r[key] || "").toUpperCase().split(/[,;/ ]+/).filter(Boolean));
+        }
+        boxes.forEach(([l, cb]) => cbSet(cb, chosen.has(cbLabel(l))));
+        continue;
+      }
+      if (key === "probennr") for (const p of kids(cells[0], "p")) { const ppr = kids(p, "pPr")[0], jc = ppr && kids(ppr, "jc")[0]; if (jc) ppr.removeChild(jc); }
+      if (key === "bemerkung") { setCellLines(cells[0], r ? bemerkungLines(r, mode) : []); continue; }
+      const val = r ? String(r[key] || "").trim() : "";
+      setCellLines(cells[0], toLines(val, FS_CELL));
+    }
+  });
+
+  let out = new XMLSerializer().serializeToString(doc);
+  if (!out.startsWith("<?xml")) out = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' + out;
+  zip.file("word/document.xml", out);
+  return { blob: await zip.generateAsync({ type: "blob", compression: "DEFLATE", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), slots: slots.length, pages };
+}
+
+// ---------------------------------------------------------------- PDF lesen
+async function pdfLines(bytes) {
+  const pdf = await pdfjsLib.getDocument({ data: bytes }).promise, lines = [];
+  for (let pn = 1; pn <= pdf.numPages; pn++) {
+    const tc = await (await pdf.getPage(pn)).getTextContent();
+    const items = tc.items.filter(it => it.str !== undefined && it.str !== "").map(it => ({ s: it.str, x: it.transform[4], y: it.transform[5], w: it.width }));
+    items.sort((a, b) => b.y - a.y || a.x - b.x);
+    const groups = [];
+    for (const it of items) { const g = groups.find(g => Math.abs(g.y - it.y) < 2.6); if (g) g.items.push(it); else groups.push({ y: it.y, items: [it] }); }
+    groups.sort((a, b) => b.y - a.y);
+    for (const g of groups) {
+      g.items.sort((a, b) => a.x - b.x);
+      let text = "", lastEnd = null;
+      for (const it of g.items) {
+        if (!it.s.trim()) { text = text.replace(/ +$/, "") + (it.w > 6 ? "   " : " "); lastEnd = it.x + it.w; continue; }
+        if (lastEnd !== null) { const gap = it.x - lastEnd; if (gap > 6) text = text.replace(/ +$/, "") + "   "; else if (gap > 1.2 && !text.endsWith(" ") && !it.s.startsWith(" ")) text += " "; }
+        text += it.s; lastEnd = it.x + it.w;
+      }
+      const vis = g.items.filter(it => it.s.trim());
+      lines.push({ page: pn, y: g.y, x: vis.length ? vis[0].x : g.items[0].x, items: vis, text: text.replace(/\s+$/, "").replace(/^\s+/, "") });
+    }
+  }
+  return lines;
+}
+const artFrom = s => /erwärmt|warm/i.test(s || "") ? "WW" : /kalt/i.test(s || "") ? "KW" : "";
+const getMeta = (lines, re) => { for (const l of lines) { const m = l.text.match(re); if (m) return m[1].trim(); } return ""; };
+
+const PARSERS = [
+  { // Wasser BW – Mibi/Chemie: Blöcke „(TW038333) / Stelle / Armatur / Zweck b)“
+    name: "Wasser BW · Mibi/Chemie", mode: "fb031",
+    detect: (txt) => /^\s*\([A-Z]{1,4}\d{4,}\)\s*\//m.test(txt),
+    parse(lines) {
+      const res = { meta: {}, rows: [] };
+      res.meta.nr = getMeta(lines, /^Prüfbericht\s+(\d{2}-\d{4,7}(?:-\d{2,4})?)/);
+      res.meta.auftraggeber = getMeta(lines, /^Auftraggeber\s{2,}(.+)$/);
+      res.meta.objekt = getMeta(lines, /^Anlage\s*\/\s*Objekt\s{2,}(.+)$/);
+      res.meta.datum = getMeta(lines, /^Proben?nahmedatum\s+([\d.]+)/);
+      res.meta.probenart = getMeta(lines, /^Probenart\s{2,}(.+)$/);
+      res.meta.bemerkung = getMeta(lines, /^Bemerkungen?\s{2,}(.+)$/);
+      let cur = null, expectId = false;
+      for (const l of lines) {
+        const t = l.text.trim();
+        const m = t.match(/^\(([A-Z]{1,4}\d{4,})\)\s*\/\s*(.+)$/);
+        if (m) {
+          const parts = m[2].split(/\s*\/\s*/).map(s => s.trim()).filter(Boolean);
+          let zweck = "";
+          if (parts.length && /^Zweck\s+[a-c]\)?$/i.test(parts[parts.length - 1])) zweck = parts.pop().match(/([a-c])\)?$/i)[1].toUpperCase();
+          cur = { nr: m[1], stelle: parts.join(", "), zweck, art: "", uhrzeit: "", temp: "", ph: "", lf25: "", lf20: "", mibi: false, ent: false, pse: false, metalle: false };
+          res.rows.push(cur); expectId = true; continue;
+        }
+        if (!cur) continue;
+        if (expectId && /^[A-Z]?\d{5,}\s*\//.test(t)) {
+          const p = t.split(/\s*\/\s*/); cur.art = artFrom(p[1]); const u = t.match(/(\d{1,2}:\d{2})\s*Uhr/); if (u) cur.uhrzeit = u[1];
+          expectId = false; continue;
+        }
+        const parts = t.split(/\s{2,}/);
+        const val = (parts[1] || "").trim();
+        if (/^Entnahmetemperatur/i.test(t)) cur.temp = val;
+        else if (/^pH-Wert/i.test(t)) cur.ph = val;
+        else if (/^Leitfähigkeit\s*25/i.test(t)) cur.lf25 = val;
+        else if (/^Leitfähigkeit\s*20/i.test(t)) cur.lf20 = val;
+        if (/^(Escherichia coli|Coliforme|Koloniezahl)/i.test(t)) cur.mibi = true;
+        if (/^Enterokokken/i.test(t)) cur.ent = true;
+        if (/^Pseudomonas/i.test(t)) cur.pse = true;
+        if (/^(Blei|Cadmium|Eisen|Kupfer|Mangan|Nickel|Zink)\b/i.test(t)) cur.metalle = true;
+      }
+      res.rows = res.rows.map(r => ({ nr: r.nr, stelle: r.stelle, zweck: r.zweck, wasserart: r.art || artFrom(res.meta.probenart),
+        mibi: r.mibi, metalle: r.metalle, mibiExtra: r.ent && r.pse ? "komplett" : r.ent ? "ent" : r.pse ? "pse" : "",
+        ref: { nr: r.nr, uhrzeit: r.uhrzeit, temp: r.temp, ph: r.ph, lf: r.lf25 || r.lf20, lfRef: r.lf25 ? "25 °C" : r.lf20 ? "20 °C" : "", datum: res.meta.datum, kind: "mibi" } }));
+      return res;
+    }
+  },
+  { // Wasser BW – Legionellen: Tabelle „(1) Bezeichnung  <2  58,8  58,8  b)  MF“
+    name: "Wasser BW · Legionellen", mode: "fb030",
+    detect: txt => /wasser\s*bw|wasser-bw\.de/i.test(txt) && /^\s*\(\d+\)\s+\S/m.test(txt),
+    parse(lines) {
+      const res = { meta: {}, rows: [] };
+      res.meta.nr = getMeta(lines, /Prüfbericht\s+(\d{2}-\d{4,7}-\d{2,4})/);
+      res.meta.objekt = getMeta(lines, /Objekt\/Anlage:\s+(.+)$/);
+      res.meta.gebaeude = getMeta(lines, /Art des Gebäudes:\s+(.+)$/);
+      res.meta.betreiber = getMeta(lines, /Betreiber der\s+(.+)$/);
+      res.meta.datum = getMeta(lines, /Probenahmedatum:\s+([\d.]+)/);
+      res.meta.probenart = getMeta(lines, /Probenart:\s+(.+)$/);
+      res.meta.bemerkung = getMeta(lines, /Bemerkung:\s+(.+)$/);
+      let cur = null, stop = false, prev = null;
+      for (const l of lines) {
+        const t = l.text.trim();
+        if (/Technischer Maßnahmenwert|^1\)\s*gemäß/i.test(t)) { stop = true; cur = null; }
+        else if (/^\((\d+)\)/.test(t)) {
+          stop = false;
+          const m = t.match(/^\((\d+)\)\s*(.*)$/), parts = m[2].split(/\s{2,}/);
+          const zi = parts.findIndex(p => /^[a-c]\)$/i.test(p.trim()));
+          const nums = zi > 0 ? parts.slice(1, zi) : parts.slice(1, 4);
+          const descItem = l.items.find(it => !/^\(\d+\)$/.test(it.s.trim()));
+          cur = { nr: m[1], stelle: parts[0].trim(), leg: (nums[0] || "").trim(), temp: (nums[1] || "").trim(), konst: (nums[2] || "").trim(),
+                  zweck: zi > 0 ? parts[zi].trim()[0].toUpperCase() : "", descX: descItem ? descItem.x : null };
+          res.rows.push(cur);
+        } else if (cur && !stop && prev && prev.page === l.page && Math.abs(prev.y - l.y) < 14 && cur.descX !== null && l.x > cur.descX + 80
+                   && !cur.leg && !cur.temp && /^[<>]?\s*[\d,.]+|^n\.\s?[bn]\.|^--/i.test(t)) {
+          // zweizeilige Bezeichnung: Messwerte stehen mittig in einer eigenen Zeile
+          const parts = t.split(/\s{2,}/), zi = parts.findIndex(p => /^[a-c]\)$/i.test(p.trim()));
+          const nums = zi >= 0 ? parts.slice(0, zi) : parts.slice(0, 3);
+          cur.leg = (nums[0] || "").trim(); cur.temp = (nums[1] || "").trim(); cur.konst = (nums[2] || "").trim();
+          if (zi >= 0) cur.zweck = parts[zi].trim()[0].toUpperCase();
+        } else if (cur && !stop && prev && prev.page === l.page && Math.abs(prev.y - l.y) < 14 && cur.descX !== null && Math.abs(l.x - cur.descX) < 4
+                   && t && !/\s{2,}\S/.test(t) && !/^\d+\)$/.test(t) && t.length < 90) {
+          cur.stelle = /[a-zäöüß]-$/.test(cur.stelle) && /^[a-zäöüß]/.test(t) ? cur.stelle.slice(0, -1) + t : cur.stelle + " " + t;
+        } else cur = null;
+        prev = l;
+      }
+      const art = artFrom(res.meta.probenart);
+      res.rows = res.rows.map(r => ({ nr: r.nr, stelle: r.stelle, zweck: r.zweck, wasserart: art,
+        ref: { nr: r.nr, leg: r.leg, temp: r.temp, konst: r.konst, datum: res.meta.datum, kind: "leg" } }));
+      return res;
+    }
+  },
+  { name: "unbekanntes Format", mode: null, detect: () => true,
+    parse(lines) {
+      const res = { meta: {}, rows: [], unsure: true };
+      for (const l of lines) {
+        const m = l.text.match(/^\s*\(?(\d{1,3})[).]?\s+([A-ZÄÖÜa-zäöü0-9].{6,}?)(\s{2,}|$)/);
+        if (m && /OG|EG|UG|KG|DG|Whg|Bad|Küche|WC|Dusche|Heiz|Zirk|Keller|Raum|WT|WB|SB|EHM/i.test(m[2])) res.rows.push({ nr: m[1], stelle: m[2].trim(), ref: null });
+      }
+      return res;
+    }
+  }
+];
+
+async function importPdf(file) {
+  if (!window.pdfjsLib) { toast("PDF-Bibliothek konnte nicht geladen werden (Internet?).", "err"); return; }
+  let lines;
+  try { lines = await pdfLines(new Uint8Array(await file.arrayBuffer())); }
+  catch (e) { console.error(e); toast("PDF konnte nicht gelesen werden: " + file.name, "err"); return; }
+  const txt = lines.map(l => l.text).join("\n");
+  const parser = PARSERS.find(p => p.detect(txt));
+  const res = parser.parse(lines);
+  if (!res.rows.length) { toast(`In „${file.name}“ wurden keine Entnahmestellen gefunden.`, "warn"); return; }
+  let mode = "replace", bumpKunde = false;
+  if (state.rows.length) {
+    const nextK = Math.min(8, parseInt(state.kopf.kunde || "1", 10) + 1);
+    const sfx = nextK <= 1 ? "" : String.fromCharCode(64 + nextK - 1);
+    const kz = kuerzel(state.kopf.probenehmer);
+    const choice = await modal("Neuer Prüfbericht", `<p>Es sind bereits <b>${state.rows.length}</b> Stellen in der Liste. Die ${res.rows.length} Stellen aus <b>${esc(file.name)}</b> …</p>
+      <p class="muted small"><b>Neuer Kunde:</b> Liste und Kundendaten im Kopf werden ersetzt. Probenehmer, Datum und Übergabe bleiben.<br><b>Anhängen:</b> gleicher Kunde, Stellen kommen dazu.</p>
+      ${kz ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="bumpK" checked> als ${nextK}. Kunde des Tages (Nummern ${kz}1${sfx}, ${kz}2${sfx} …)</label>` : ""}`,
+      [{ label: "Abbrechen", value: null }, { label: "anhängen", value: () => ({ mode: "append" }) },
+       { label: "Neuer Kunde", cls: "primary", value: bg => ({ mode: "replace", bump: !!bg.querySelector("#bumpK")?.checked }) }]);
+    if (!choice) return;
+    mode = choice.mode; bumpKunde = !!choice.bump;
+  }
+  if (parser.mode && parser.mode !== state.mode) { setMode(parser.mode, true); toast(`Formblatt auf ${M().doc} (${M().label}) umgeschaltet`); }
+  const newRows = res.rows.map(r => newRow({ stelle: r.stelle, zweck: r.zweck || "", wasserart: r.wasserart || "",
+    mibi: !!r.mibi, metalle: !!r.metalle, mibiExtra: r.mibiExtra || "", ref: r.ref }));
+  state.rows = mode === "append" ? state.rows.concat(newRows) : newRows;
+  const k = state.kopf, filled = [];
+  // Neuer Kunde? Dann die Kundendaten im Kopf ersetzen statt nur Lücken zu füllen.
+  const otherObject = res.meta.objekt && k.objekt && k.objekt.trim() !== res.meta.objekt.trim();
+  if (mode === "replace" && (state.source || otherObject)) {
+    for (const key of ["auftraggeber", "betreiber", "objekt", "gebaeude", "grund", "grundText", "auftragsnr"]) k[key] = "";
+  }
+  if (bumpKunde) k.kunde = String(Math.min(8, parseInt(k.kunde || "1", 10) + 1));
+  const take = (key, val, label) => { if (val && !k[key]) { k[key] = val; filled.push(label); } };
+  take("auftraggeber", res.meta.auftraggeber, "Auftraggeber");
+  take("objekt", res.meta.objekt, "Objekt");
+  take("betreiber", res.meta.betreiber, "Betreiber");
+  const lists = T()?.info.lists || {};
+  take("gebaeude", (lists.gebaeude || []).find(g => g.toLowerCase() === (res.meta.gebaeude || "").toLowerCase()), "Gebäudeart");
+  take("grund", (lists.grund || []).find(g => (res.meta.bemerkung || "").toLowerCase().includes(g.split(" ")[0].toLowerCase()) && g.length > 3), "Untersuchungsgrund");
+  if (k.probenehmer) assignNumbers(false);
+  if (!T()) toast(`Hinweis: Für ${M().label} fehlt noch das Formblatt ${M().doc}.`, "warn");
+  state.source = { file: file.name, lab: parser.name, nr: res.meta.nr || "", datum: res.meta.datum || "", count: res.rows.length, unsure: !!res.unsure };
+  save(); renderAll(true);
+  toast(`${res.rows.length} Stellen übernommen${filled.length ? " · Kopf: " + filled.join(", ") : ""}`, res.unsure ? "warn" : "ok");
+  if (res.unsure) toast("Format nicht sicher erkannt – bitte die Stellen genau prüfen.", "warn");
+}
+
+// ---------------------------------------------------------------- Probennummern
+function kuerzel(name) {
+  if (!name) return "";
+  if (settings.kz[name]) return settings.kz[name];
+  const parts = name.trim().split(/\s+/); return (parts[parts.length - 1][0] || "").toUpperCase();
+}
+function suffix() { const n = parseInt(state.kopf.kunde || "1", 10); return n <= 1 ? "" : String.fromCharCode(64 + n - 1); }
+function numberFor(i) { const k = kuerzel(state.kopf.probenehmer); return k ? `${k}${i + 1}${suffix()}` : ""; }
+function assignNumbers(force) {
+  let n = 0;
+  state.rows.forEach((r, i) => { if (force || r.numAuto || !r.probennr) { r.probennr = numberFor(i); r.numAuto = true; n++; } });
+  return n;
+}
+function renderNumPrev() {
+  const k = kuerzel(state.kopf.probenehmer);
+  $("#numPrev").textContent = k ? `Nummern: ${k}1${suffix()}, ${k}2${suffix()} …` : "Probenehmer wählen für Probennummern";
+}
+
+// ---------------------------------------------------------------- Darstellung
+function setMode(mode, quiet) {
+  state.mode = mode;
+  $$("#modeSwitch button").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
+  renderTemplatePill(); fillKopfLists(); renderBulk(); renderRows(); updateInfo();
+  if (!quiet) save();
+}
+function renderAll(animate) { renderKopf(); renderBulk(); renderRows(animate); renderSource(); renderNumPrev(); updateInfo(); }
+
+function kopfLists() { return T()?.info.lists || templates.fb030?.info.lists || templates.fb031?.info.lists || { probenehmer: Object.keys(settings.kz), gebaeude: [], grund: [], uebergabe: ["pers. Abgabe", "Kurierdienst", "Fahrdienst des Labors"] }; }
+function fillKopfLists() {
+  const lists = kopfLists();
+  const fillSel = (sel, items, val, emptyLabel = "– leer lassen –") => {
+    sel.innerHTML = `<option value="">${emptyLabel}</option>` + items.map(i => `<option>${esc(i)}</option>`).join("");
+    if (val && !items.includes(val)) sel.insertAdjacentHTML("beforeend", `<option>${esc(val)}</option>`);
+    sel.value = val || "";
+  };
+  fillSel($('[data-k="probenehmer"]'), lists.probenehmer.length ? lists.probenehmer : Object.keys(settings.kz), state.kopf.probenehmer);
+  fillSel($('[data-k="gebaeude"]'), lists.gebaeude, state.kopf.gebaeude);
+  const ks = $('[data-k="kunde"]');
+  ks.innerHTML = Array.from({ length: 8 }, (_, i) => { const s = i === 0 ? "" : String.fromCharCode(64 + i); return `<option value="${i + 1}">${i + 1}. Kunde (…1${s}, …2${s})</option>`; }).join("");
+  ks.value = state.kopf.kunde || "1";
+  for (const key of ["grund", "uebergabe"]) {
+    const hit = (lists[key] || []).find(o => o.toLowerCase() === String(state.kopf[key] || "").toLowerCase()); if (hit) state.kopf[key] = hit;
+    const seg = $(`[data-seg="${key}"]`);
+    seg.innerHTML = [`<button data-v="">keine Angabe</button>`].concat((lists[key] || []).map(o => `<button data-v="${esc(o)}">${esc(o)}</button>`)).join("");
+    seg.querySelectorAll("button").forEach(b => {
+      b.classList.toggle("on", (state.kopf[key] || "") === b.dataset.v);
+      b.onclick = () => { state.kopf[key] = b.dataset.v; save(); fillKopfLists(); renderKopfSum(); };
+    });
+  }
+  const gt = $('[data-k="grundText"]');
+  gt.classList.toggle("hide", !/:$/.test(state.kopf.grund || ""));
+  gt.value = state.kopf.grundText || "";
+}
+function renderKopf() { $$("[data-k]").forEach(el => { if (el.tagName !== "SELECT") el.value = state.kopf[el.dataset.k] || ""; }); fillKopfLists(); renderKopfSum(); }
+function renderKopfSum() {
+  const k = state.kopf, n = ["auftraggeber", "betreiber", "objekt", "auftragsnr", "probenehmer", "datum", "gebaeude", "grund", "uebergabe"].filter(x => k[x]).length;
+  $("#kopfSum").textContent = n ? `${n} Felder ausgefüllt${k.objekt ? " · " + k.objekt.split("\n")[0] : ""}` : "optional – was leer bleibt, bleibt im Formblatt leer";
+}
+function chipsHtml(key, val, extra = "") {
+  return `<div class="grp"><span class="gl">${CHIP_LABEL[key]}</span><div class="chips ${extra}" data-key="${key}">${CHECK[key].map(v => `<button type="button" data-v="${v}" class="${val === v ? "on" : ""}">${v}</button>`).join("")}</div></div>`;
+}
+function renderBulk() {
+  const m = M();
+  let h = `<span class="lbl">Für alle:</span>`;
+  for (const key of m.chips) h += `<div class="grp"><span class="gl">${CHIP_LABEL[key]}</span><div class="chips ${key === "wasserart" ? "ww" : ""}" data-bulk="${key}">${CHECK[key].map(v => `<button data-v="${v}">${v}</button>`).join("")}</div></div><span class="sep"></span>`;
+  if (m.umfang) h += `<button class="tog" data-bulkt="mibi">Mibi</button><button class="tog" data-bulkt="metalle">Metalle</button>
+    <select class="sel" id="bulkExtra">${Object.entries(MIBI_EXTRA).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select><button class="btn sm" id="bulkExtraBtn">setzen</button><span class="sep"></span>`;
+  if (state.mode === "fb030") h += `<input class="in" id="bulkAblauf" placeholder="Ablaufvol." style="width:96px;padding:4px 8px"><button class="btn sm" id="bulkAblaufBtn">setzen</button><span class="sep"></span>`;
+  if (m.vorort) h += `<button class="btn sm" id="bulkVo">Vor-Ort-Parameter „ohne“</button><button class="btn sm" id="bulkVoOff">Vor-Ort aus</button>`;
+  $("#bulk").innerHTML = h;
+  // Ereignisse
+  $$("[data-bulk] button").forEach(b => b.onclick = () => { const key = b.parentElement.dataset.bulk; state.rows.forEach(r => r[key] = b.dataset.v); save(); renderRows(); toast(`${b.dataset.v} bei allen ${state.rows.length} Stellen gesetzt`); });
+  $$("[data-bulkt]").forEach(b => b.onclick = () => { const key = b.dataset.bulkt, on = !state.rows.every(r => r[key]); state.rows.forEach(r => r[key] = on); save(); renderRows(); toast(`${key === "mibi" ? "Mibi" : "Metalle"} bei allen ${on ? "an" : "aus"}`); });
+  $("#bulkExtraBtn")?.addEventListener("click", () => { const v = $("#bulkExtra").value; state.rows.forEach(r => { r.mibiExtra = v; if (v) r.mibi = true; }); save(); renderRows(); toast(`Mibi-Umfang „${MIBI_EXTRA[v]}“ überall gesetzt`); });
+  $("#bulkAblaufBtn")?.addEventListener("click", () => { const v = $("#bulkAblauf").value.trim(); state.rows.forEach(r => r.ablauf = v); save(); renderRows(); toast(v ? `Ablaufvolumen „${v}“ überall` : "Ablaufvolumen geleert"); });
+  if (m.vorort) $("#bulkVo").onclick = () => { state.rows.forEach(r => r.vorort = { on: true, geruch: "ohne", geschmack: "ohne", truebung: "ohne", faerbung: "ohne" }); save(); renderRows(); toast("Vor-Ort-Parameter bei allen auf „ohne“"); };
+  if (m.vorort) $("#bulkVoOff").onclick = () => { state.rows.forEach(r => { if (r.vorort) r.vorort.on = false; }); save(); renderRows(); };
+  // Kopfzeile der Liste
+  $("#rhead").innerHTML = `<span class="w-h"></span><span class="w-nr">#</span><span class="w-pn">Probennr.</span><span class="w-st">Entnahmestelle</span>` +
+    m.meas.map(([, l]) => `<span class="w-meas">${l}</span>`).join("") + `<span class="w-act"></span>`;
+}
+function legClass(v) {
+  const s = String(v || "").trim(); if (!s) return "";
+  if (s.startsWith("<") || s === "0") return "ok";
+  const n = parseFloat(s.replace(/\./g, "").replace(",", ".")); if (isNaN(n)) return "";
+  return n >= 100 ? "hi" : "mid";
+}
+const num = s => { const n = parseFloat(String(s || "").replace(",", ".")); return isNaN(n) ? null : n; };
+function tempAlert(r, key) {
+  if (key !== "temp" && key !== "konst") return false;
+  const v = num(r[key]); if (v === null) return false;
+  if (r.wasserart === "KW") return v > 25;
+  if (r.wasserart === "WW" && (key === "konst" || (state.mode === "fb031"))) return v < 55;
+  return false;
+}
+function refHtml(r) {
+  const f = r.ref; if (!f) return `<div class="ref">–</div>`;
+  if (f.kind === "mibi") return `<div class="ref">Vorbericht${f.datum ? " " + esc(f.datum) : ""}: <b>${esc(f.temp || "–")}</b> °C · pH <b>${esc(f.ph || "–")}</b> · LF <b>${esc(f.lf || "–")}</b>${f.lfRef ? " (" + f.lfRef + ")" : ""}${f.nr ? "<br>Nr. " + esc(f.nr) : ""}</div>`;
+  return `<div class="ref">Vorbericht${f.datum ? " " + esc(f.datum) : ""}: ${f.leg ? `<span class="leg ${legClass(f.leg)}" title="Legionellen KBE/100 ml">${esc(f.leg)}</span> ` : ""}<b>${esc(f.temp || "–")}</b> / <b>${esc(f.konst || "–")}</b> °C${f.nr ? " · Nr. " + esc(f.nr) : ""}</div>`;
+}
+function rowHtml(r, i, animate) {
+  const m = M();
+  const meas = m.meas.map(([k, l]) => `<input class="in meas w-meas ${k === "temp" || k === "konst" ? "temp" : ""} ${tempAlert(r, k) ? "alert" : ""}" data-f="${k}" value="${esc(r[k])}" placeholder="${esc(l.split(" ")[0])}" inputmode="${k === "uhrzeit" || k === "ablauf" ? "text" : "decimal"}">`).join("");
+  let l2 = m.chips.map(k => chipsHtml(k, r[k], k === "wasserart" ? "ww" : "")).join("");
+  if (m.umfang) l2 += `<div class="grp"><span class="gl">Umfang</span><button class="tog ${r.mibi ? "on" : ""}" data-t="mibi">Mibi</button><button class="tog ${r.metalle ? "on" : ""}" data-t="metalle">Metalle</button>
+      <select class="sel" data-f="mibiExtra" ${r.mibi ? "" : "disabled"}>${Object.entries(MIBI_EXTRA).map(([k, v]) => `<option value="${k}" ${r.mibiExtra === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>`;
+  const vo = r.vorort && r.vorort.on;
+  if (m.vorort) l2 += `<div class="grp vo"><button class="tog ${vo ? "on" : ""}" data-t="vorort" title="Geruch, Geschmack, Trübung, Färbung in die Bemerkung">Vor-Ort</button>` +
+    (vo ? VORORT.map(([k, l]) => `<span class="vl">${l}</span>${voSelect(k, r.vorort[k] || "ohne")}`).join("") : "") + `</div>`;
+  l2 += `<div class="bem"><input class="in" data-f="bemerkung" value="${esc(r.bemerkung)}" placeholder="Bemerkung"></div>` + refHtml(r);
+  return `<div class="row${animate ? " new" : ""}" data-id="${r.id}">
+    <div class="l1">
+      <div class="handle w-h" title="Ziehen zum Verschieben" draggable="true">⠿</div>
+      <button class="nr w-nr" data-act="pos" title="Position ändern: klicken und neue Nummer eintippen">${i + 1}</button>
+      <input class="in pnum w-pn ${r.numAuto ? "" : "manual"}" data-f="probennr" value="${esc(r.probennr)}" placeholder="—" title="${r.numAuto ? "automatisch vergeben" : "von Hand geändert"}">
+      <div class="w-st"><textarea class="in stelle" data-f="stelle" rows="1" placeholder="Gebäude, Stockwerk, Wohnung, Zimmer, Entnahmestelle …">${esc(r.stelle)}</textarea></div>
+      ${meas}
+      <div class="actions w-act">
+        <button class="iconbtn" data-act="up" title="nach oben">↑</button>
+        <button class="iconbtn" data-act="down" title="nach unten">↓</button>
+        <button class="iconbtn ins" data-act="ins" title="neue Stelle darunter einfügen">＋</button>
+        <button class="iconbtn" data-act="dup" title="duplizieren">⧉</button>
+        <button class="iconbtn del" data-act="del" title="löschen">✕</button>
+      </div>
+    </div>
+    <div class="l2">${l2}</div>
+  </div>`;
+}
+function renderRows(animate) {
+  $("#rowList").innerHTML = state.rows.map((r, i) => rowHtml(r, i, animate)).join("");
+  $("#emptyHint").style.display = state.rows.length ? "none" : "";
+  $("#cnt").textContent = state.rows.length ? `(${state.rows.length})` : "";
+  $$("#rowList textarea.stelle").forEach(autosize);
+}
+function rerenderRow(i) {
+  const old = $(`.row[data-id="${state.rows[i].id}"]`); if (!old) return renderRows();
+  const tmp = document.createElement("div"); tmp.innerHTML = rowHtml(state.rows[i], i, false);
+  const nu = tmp.firstElementChild; old.replaceWith(nu); nu.querySelectorAll("textarea.stelle").forEach(autosize);
+}
+function autosize(t) { t.style.height = "auto"; t.style.height = Math.max(36, t.scrollHeight + 2) + "px"; }
+function renderSource() {
+  const s = state.source, info = $("#srcInfo");
+  $("#drop").classList.toggle("compact", !!state.rows.length);
+  if (!s) { info.innerHTML = ""; return; }
+  const exceed = state.rows.filter(r => r.ref && r.ref.kind === "leg" && legClass(r.ref.leg) === "hi").length;
+  info.innerHTML = `<span class="tag ${s.unsure ? "warn" : "ok"}">${s.unsure ? "⚠" : "✓"} ${esc(s.lab)}</span><span class="tag">📄 ${esc(s.file)}</span>
+    ${s.nr ? `<span class="tag">Bericht ${esc(s.nr)}</span>` : ""}${s.datum ? `<span class="tag">Probenahme ${esc(s.datum)}</span>` : ""}
+    <span class="tag">${s.count} Stellen gelesen</span>${exceed ? `<span class="tag err">${exceed} × Maßnahmenwert erreicht</span>` : ""}`;
+  $("#dropSub").textContent = "Weiteren Bericht hineinziehen zum Ersetzen oder Anhängen.";
+}
+function updateInfo() {
+  const n = state.rows.length, parts = [`<b>${n}</b> Stelle${n === 1 ? "" : "n"} · ${M().doc}`];
+  if (!T()) parts.push(`<span style="color:var(--err)">Formblatt-Vorlage ${M().doc} fehlt</span>`);
+  const missTemp = state.rows.filter(r => !String(r.temp || "").trim()).length;
+  if (n && missTemp) parts.push(`${missTemp} ohne Temperatur`);
+  if (unsaved()) parts.push(`<span style="color:var(--warn)">● nicht gespeichert</span>`);
+  $("#abInfo").innerHTML = parts.join(" · ");
+  $("#genBtn").disabled = !n;
+  const done = state.rows.filter(r => !rowIssues(r).some(x => x.lvl === "err")).length, k = state.kopf;
+  $("#mInfo").innerHTML = n ? `<b>${esc((k.objekt || "ohne Objekt").split("\n")[0])}</b><br>${M().label} · ${n} Stellen · <b>${done}</b> fertig${k.auftragsnr ? " · Auftrag " + esc(k.auftragsnr) : ""}${unsaved() ? `<br><span style="color:var(--warn);font-weight:700">● Änderungen noch nicht gespeichert</span>` : ""}`
+    : "Noch kein Auftrag geladen. Im Büro vorbereitete Datei (z. B. <b>26-1561-legionellen.json</b>) aus OneDrive öffnen – oder einfach mit leerer Liste starten.";
+  $("#mCap").textContent = n ? (done ? "📱 Erfassung fortsetzen" : "📱 Erfassung starten") : "📱 Neue Erfassung starten";
+}
+
+// ---------------------------------------------------------------- Ereignisse: Zeilen
+const rowOf = el => { const d = el.closest(".row"); return d ? state.rows.findIndex(r => r.id === d.dataset.id) : -1; };
+const NAV_FIELDS = ["probennr", "uhrzeit", "ablauf", "temp", "konst", "ph", "lf"];
+function normalize(f, v) {
+  v = String(v || "").trim();
+  if (["temp", "konst", "ph"].includes(f) && v) return v.replace(".", ",");
+  if (f === "uhrzeit" && /^\d{3,4}$/.test(v)) return v.padStart(4, "0").replace(/(\d\d)(\d\d)/, "$1:$2");
+  if (f === "uhrzeit" && /^\d{1,2}[.,]\d{2}$/.test(v)) return v.replace(/[.,]/, ":").padStart(5, "0");
+  return v;
+}
+$("#rowList").addEventListener("input", e => {
+  const i = rowOf(e.target); if (i < 0) return;
+  const r = state.rows[i];
+  if (e.target.dataset.vo) return;   // Auswahl wird im change-Ereignis verarbeitet
+  const f = e.target.dataset.f; if (!f) return;
+  r[f] = e.target.value;
+  if (f === "probennr") { r.numAuto = false; e.target.classList.add("manual"); }
+  if (e.target.tagName === "TEXTAREA") autosize(e.target);
+  save();
+});
+$("#rowList").addEventListener("change", e => {
+  const i = rowOf(e.target); if (i < 0) return;
+  if (e.target.dataset.vo) {
+    const k = e.target.dataset.vo, r = state.rows[i];
+    if (e.target.value === "__custom") {
+      const label = VORORT.find(v => v[0] === k)[1];
+      const t = prompt(`Eigener Text für „${label}“:`, r.vorort[k] || "");
+      if (t !== null && t.trim()) r.vorort[k] = t.trim();
+      save(); rerenderRow(i); return;
+    }
+    r.vorort[k] = e.target.value; save(); return;
+  }
+  const f = e.target.dataset.f;
+  if (f === "mibiExtra") { state.rows[i].mibiExtra = e.target.value; save(); return; }
+  if (f && NAV_FIELDS.includes(f)) {
+    const v = normalize(f, e.target.value);
+    if (v !== e.target.value) { e.target.value = v; state.rows[i][f] = v; save(); }
+    if (f === "temp" || f === "konst") e.target.classList.toggle("alert", tempAlert(state.rows[i], f));
+  }
+});
+$("#rowList").addEventListener("keydown", e => {
+  // Enter springt zum gleichen Feld in der nächsten Stelle – schnelle Temperatur-Eingabe
+  const f = e.target.dataset && e.target.dataset.f;
+  if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown") && f) {   // Alt+↑/↓ verschiebt die Stelle
+    e.preventDefault(); e.target.dispatchEvent(new Event("change", { bubbles: true }));
+    const i = rowOf(e.target), j = i + (e.key === "ArrowUp" ? -1 : 1); if (j < 0 || j >= state.rows.length) return;
+    moveRow(i, j); const el = $(`.row[data-id="${state.rows[j].id}"] [data-f="${f}"]`); el && el.focus({ preventScroll: true }); return;
+  }
+  if (e.key !== "Enter" || !f || !NAV_FIELDS.includes(f)) return;
+  e.preventDefault();
+  e.target.dispatchEvent(new Event("change", { bubbles: true }));
+  const i = rowOf(e.target), j = i + (e.shiftKey ? -1 : 1);
+  if (j < 0 || j >= state.rows.length) { e.target.blur(); return; }
+  const next = $(`.row[data-id="${state.rows[j].id}"] [data-f="${f}"]`);
+  if (next) { next.focus(); next.select(); next.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+});
+$("#rowList").addEventListener("click", e => {
+  const i = rowOf(e.target); if (i < 0) return;
+  const r = state.rows[i];
+  const chip = e.target.closest(".chips button");
+  if (chip) {
+    const key = chip.parentElement.dataset.key;
+    r[key] = r[key] === chip.dataset.v ? "" : chip.dataset.v;
+    chip.parentElement.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === r[key]));
+    if (key === "wasserart") rerenderRow(i);
+    save(); return;
+  }
+  const tog = e.target.closest("[data-t]");
+  if (tog) {
+    const t = tog.dataset.t;
+    if (t === "vorort") { r.vorort = r.vorort ? { ...r.vorort, on: !r.vorort.on } : { on: true, geruch: "ohne", geschmack: "ohne", truebung: "ohne", faerbung: "ohne" }; }
+    else r[t] = !r[t];
+    save(); rerenderRow(i); return;
+  }
+  const act = e.target.closest("[data-act]"); if (!act) return;
+  if (act.dataset.act === "del") {
+    const row = e.target.closest(".row"); row.style.transform = "translateX(20px)"; row.style.opacity = "0";
+    setTimeout(() => { state.rows.splice(i, 1); assignNumbers(false); save(); renderRows(); }, 160);
+  } else if (act.dataset.act === "dup") {
+    const c = newRow({ ...JSON.parse(JSON.stringify(r)), id: "r" + (uid++), numAuto: true });
+    state.rows.splice(i + 1, 0, c); assignNumbers(false); save(); renderRows();
+  } else if (act.dataset.act === "up" && i > 0) moveRow(i, i - 1);
+  else if (act.dataset.act === "down" && i < state.rows.length - 1) moveRow(i, i + 1);
+  else if (act.dataset.act === "ins") insertRowAt(i + 1, r);
+  else if (act.dataset.act === "pos") editPos(act, i);
+});
+function moveRow(from, to) {
+  to = Math.max(0, Math.min(state.rows.length - 1, to)); if (from === to) return;
+  const id = state.rows[from].id, [m] = state.rows.splice(from, 1); state.rows.splice(to, 0, m);
+  assignNumbers(false); save(); renderRows(); flashRow(id);
+}
+function flashRow(id, focus) {
+  const el = $(`.row[data-id="${id}"]`); if (!el) return;
+  const rc = el.getBoundingClientRect(); if (rc.top < 90 || rc.bottom > innerHeight - 20) el.scrollIntoView({ block: "center", behavior: "smooth" });
+  el.classList.remove("moved"); void el.offsetWidth; el.classList.add("moved");
+  if (focus) { const ta = el.querySelector("textarea.stelle"); ta && ta.focus({ preventScroll: true }); }
+}
+function insertRowAt(at, like) {
+  const p = like || state.rows[at - 1] || state.rows[at];
+  const r = newRow({ wasserart: p?.wasserart || "", zweck: p?.zweck || "", mibi: p?.mibi || false, metalle: p?.metalle || false, mibiExtra: p?.mibiExtra || "" });
+  state.rows.splice(at, 0, r); assignNumbers(false); save(); renderRows(); flashRow(r.id, true);
+}
+function editPos(btn, i) {
+  const inp = document.createElement("input"); inp.className = "nrin"; inp.value = i + 1; inp.inputMode = "numeric";
+  inp.title = `Neue Position 1–${state.rows.length}, Enter`;
+  btn.replaceWith(inp); inp.select();
+  let done = false;
+  const finish = ok => { if (done) return; done = true; const n = parseInt(inp.value, 10);
+    if (ok && n >= 1 && n !== i + 1) moveRow(i, n - 1); else renderRows(); };
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); finish(true); } else if (e.key === "Escape") finish(false); });
+  inp.addEventListener("blur", () => finish(true));
+}
+let dragId = null, dragY = 0, scrollTimer = null;
+function dragTarget(y) {
+  // nächstgelegene Zeile auch zwischen den Zeilen finden
+  let best = null, bd = Infinity;
+  for (const r of $$("#rowList .row")) { const rc = r.getBoundingClientRect(); const d = y < rc.top ? rc.top - y : y > rc.bottom ? y - rc.bottom : 0; if (d < bd) { bd = d; best = r; } }
+  return best;
+}
+function autoScroll() {
+  if (!dragId) { scrollTimer = null; return; }
+  const edge = 90, sp = dragY < edge ? -(edge - dragY) / 3 : dragY > innerHeight - edge ? (dragY - (innerHeight - edge)) / 3 : 0;
+  if (sp) scrollBy(0, sp);
+  scrollTimer = requestAnimationFrame(autoScroll);
+}
+$("#rowList").addEventListener("dragstart", e => {
+  const h = e.target.closest(".handle"); if (!h) return;
+  const row = h.closest(".row"); dragId = row.dataset.id; dragY = e.clientY || innerHeight / 2;
+  e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragId);
+  try { e.dataTransfer.setDragImage(row, 20, 20); } catch (_) {}
+  setTimeout(() => row.classList.add("dragging"), 0);
+  if (!scrollTimer) scrollTimer = requestAnimationFrame(autoScroll);
+});
+document.addEventListener("dragover", e => { if (dragId) { dragY = e.clientY; e.preventDefault(); } });
+$("#rowList").addEventListener("dragover", e => {
+  if (!dragId) return; const row = dragTarget(e.clientY); if (!row) return;
+  e.preventDefault(); dragY = e.clientY;
+  $$(".row.drop-before,.row.drop-after").forEach(r => r.classList.remove("drop-before", "drop-after"));
+  const rect = row.getBoundingClientRect(); row.classList.add(e.clientY < rect.top + rect.height / 2 ? "drop-before" : "drop-after");
+});
+$("#rowList").addEventListener("drop", e => {
+  if (!dragId) return; e.preventDefault(); e.stopPropagation();
+  const row = $(".row.drop-before,.row.drop-after") || dragTarget(e.clientY), from = state.rows.findIndex(r => r.id === dragId);
+  if (row && from >= 0) {
+    const before = row.classList.contains("drop-before"), [moved] = state.rows.splice(from, 1);
+    let to = state.rows.findIndex(r => r.id === row.dataset.id); if (to < 0) to = state.rows.length; else if (!before) to += 1;
+    state.rows.splice(to, 0, moved); assignNumbers(false); save(); renderRows(); flashRow(moved.id);
+  }
+  dragId = null;
+});
+$("#rowList").addEventListener("dragend", () => { dragId = null; $$(".row").forEach(r => r.classList.remove("dragging", "drop-before", "drop-after")); });
+
+// ---------------------------------------------------------------- Ereignisse: Kopf & Werkzeuge
+$$("[data-k]").forEach(el => el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => {
+  const k = el.dataset.k; state.kopf[k] = el.value;
+  if (k === "probenehmer" || k === "kunde") { if (assignNumbers(false)) renderRows(); renderNumPrev(); }
+  save(); renderKopfSum();
+}));
+$("#modeSwitch").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset.mode !== state.mode) setMode(b.dataset.mode); });
+$("#numBtn").addEventListener("click", async () => {
+  if (!state.kopf.probenehmer) { toast("Bitte zuerst im Kopf den Probenehmer wählen.", "warn"); $("#kopfCard").open = true; return; }
+  const manual = state.rows.filter(r => !r.numAuto && r.probennr).length;
+  let force = false;
+  if (manual) { force = await modal("Probennummern vergeben", `<p>${manual} Nummer(n) wurden von Hand geändert. Auch diese neu vergeben?</p>`,
+    [{ label: "Abbrechen", value: null }, { label: "nur automatische", value: false }, { label: "alle neu", value: true, cls: "primary" }]); if (force === null) return; }
+  const n = assignNumbers(force); save(); renderRows(); toast(`${n} Probennummern vergeben (${numberFor(0)} …)`, "ok");
+});
+$("#addBtn").addEventListener("click", () => {
+  if (state.rows.length) return insertRowAt(state.rows.length);
+  const prev = state.rows[state.rows.length - 1];
+  state.rows.push(newRow({ wasserart: prev?.wasserart || "", zweck: prev?.zweck || "", mibi: prev?.mibi || false, metalle: prev?.metalle || false, mibiExtra: prev?.mibiExtra || "" }));
+  assignNumbers(false); save(); renderRows();
+  const ta = [...$$("#rowList textarea.stelle")].pop(); ta && (ta.focus(), ta.closest(".row").classList.add("new"));
+});
+$("#clearBtn").addEventListener("click", async () => {
+  if (!state.rows.length) return;
+  if (await modal("Alle Stellen entfernen?", `<p>${state.rows.length} Stellen werden entfernt. Die Kopfdaten bleiben.</p>`, [{ label: "Abbrechen", value: false }, { label: "Entfernen", value: true, cls: "primary" }])) { state.rows = []; state.source = null; save(); renderAll(); }
+});
+$("#resetBtn").addEventListener("click", async () => {
+  if (await modal("Neu beginnen?", "<p>Stellen <b>und</b> Kopfdaten werden geleert. Formblatt-Vorlagen und Kürzel bleiben gespeichert.</p>", [{ label: "Abbrechen", value: false }, { label: "Alles leeren", value: true, cls: "primary" }])) {
+    const m = state.mode; state = emptyState(); state.mode = m; save(); renderAll();
+  }
+});
+$("#kzBtn").addEventListener("click", async () => {
+  const names = [...new Set([...(T()?.info.lists.probenehmer || []), ...Object.keys(settings.kz)])];
+  const html = `<p class="muted small">Kürzel für die Probennummern. Beispiel: N → N1, N2 … beim 1. Kunden, N1A, N2A … beim 2. Kunden.</p>
+    <div class="kz">${names.map(n => `<span>${esc(n)}</span><input class="in" data-kz="${esc(n)}" value="${esc(kuerzel(n))}" maxlength="4" style="text-align:center;font-weight:700">`).join("")}</div>`;
+  const res = await modal("Kürzel der Probenehmer", html, [{ label: "Abbrechen", value: null },
+    { label: "Speichern", cls: "primary", value: bg => Object.fromEntries([...bg.querySelectorAll("[data-kz]")].map(i => [i.dataset.kz, i.value.trim().toUpperCase()])) }]);
+  if (!res) return;
+  settings.kz = Object.assign(settings.kz, res);
+  try { localStorage.setItem(LS_SET, JSON.stringify(settings)); } catch (e) {}
+  assignNumbers(false); save(); renderRows(); renderNumPrev(); toast("Kürzel gespeichert", "ok");
+});
+
+// ---------------------------------------------------------------- Dateien
+const drop = $("#drop");
+drop.addEventListener("click", () => $("#filePdf").click());
+["dragenter", "dragover"].forEach(ev => document.addEventListener(ev, e => { if (dragId) return; e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => document.addEventListener(ev, e => { if (ev === "dragleave" && e.relatedTarget) return; drop.classList.remove("over"); }));
+document.addEventListener("drop", e => { if (dragId) return; e.preventDefault(); handleFiles([...e.dataTransfer.files]); });
+$("#filePdf").addEventListener("change", e => { handleFiles([...e.target.files]); e.target.value = ""; });
+$("#tplBtn").addEventListener("click", () => $("#fileTpl").click());
+$("#tplPill").addEventListener("click", () => $("#fileTpl").click());
+$("#tplWarnBtn").addEventListener("click", () => $("#fileTpl").click());
+$("#fileTpl").addEventListener("change", e => { handleFiles([...e.target.files]); e.target.value = ""; });
+async function handleFiles(files) {
+  for (const f of files) {
+    const n = f.name.toLowerCase();
+    if (n.endsWith(".pdf")) await importPdf(f);
+    else if (n.endsWith(".docx")) {
+      const m = await addTemplate(f.name, new Uint8Array(await f.arrayBuffer()));
+      if (m) { toast(`Vorlage ${MODES[m].doc} (${MODES[m].label}) gespeichert: ${f.name}`, "ok"); if (m !== state.mode && !state.rows.length) setMode(m); }
+    }
+    else if (n.endsWith(".json")) await importJson(f);
+    else toast("Unbekannter Dateityp: " + f.name, "warn");
+  }
+}
+$("#expBtn").addEventListener("click", () => exportJson());
+$("#impBtn").addEventListener("click", () => $("#fileJson").click());
+$("#fileJson").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) importJson(f); });
+async function importJson(f) {
+  try {
+    const d = JSON.parse(await f.text()); if (!Array.isArray(d.rows)) throw new Error("keine Stellen");
+    if (unsaved() && state.rows.some(r => r.temp || r.uhrzeit)) {
+      const v = await modal("Aktuelle Erfassung ersetzen?", `<p>Im Tool steht noch eine Erfassung mit ${state.rows.length} Stellen, die seit der letzten Änderung <b>nicht gespeichert</b> wurde.</p>`,
+        [{ label: "Abbrechen", value: null }, { label: "Erst speichern", value: "save" }, { label: "Ersetzen", value: "go", cls: "primary" }]);
+      if (!v) return; if (v === "save" && !(await exportJson())) return;
+    }
+    state = Object.assign(emptyState(), { mode: MODES[d.mode] ? d.mode : state.mode, kopf: Object.assign(emptyKopf(), d.kopf || {}), rows: d.rows.map(r => newRow({ ...r, id: "r" + (uid++) })), source: d.source || null });
+    state.exportedAt = Date.now(); save(); state.changedAt = state.exportedAt - 1;
+    setMode(state.mode, true); renderAll(true); toast(`${f.name}: ${state.rows.length} Stellen geladen`, "ok");
+    if (!$("#cap").classList.contains("hide")) { capIdx = 0; renderCap(); }
+  } catch (e) { toast("JSON konnte nicht gelesen werden: " + e.message, "err"); }
+}
+function fileStem() {
+  // 26-1561-legionellen / 26-1561-mibi – ohne Auftragsnummer: Objekt + Datum
+  const kind = state.mode === "fb030" ? "legionellen" : "mibi";
+  const nr = String(state.kopf.auftragsnr || "").trim().replace(/[<>:"/\\|?*\s]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+  if (nr) return `${nr}-${kind}`;
+  const obj = (state.kopf.objekt || "").split("\n")[0].replace(/[<>:"/\\|?*]+/g, " ").trim().slice(0, 40) || "Protokoll";
+  return `${obj}_${state.kopf.datum || todayIso()}-${kind}`.replace(/\s+/g, " ");
+}
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const nowHM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+const isTouch = () => matchMedia("(pointer:coarse)").matches;
+async function saveFile(blob, name) {
+  // Handy: Teilen-Menü (→ OneDrive / Dateien sichern); sonst normaler Download
+  if (isTouch() && navigator.canShare) {
+    try {
+      const file = new File([blob], name, { type: blob.type || "application/octet-stream" });
+      if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return true; }
+    } catch (e) { if (e.name === "AbortError") return false; console.warn(e); }
+  }
+  download(blob, name); return true;
+}
+async function exportJson() {
+  const name = `${fileStem()}.json`;
+  const blob = new Blob([JSON.stringify({ app: APP.name, version: APP.version, exported: new Date().toISOString(), ...state, exportedAt: Date.now() }, null, 2)], { type: "application/json" });
+  const ok = await saveFile(blob, name);
+  if (ok) { state.exportedAt = Date.now(); state.changedAt = state.exportedAt - 1; try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} toast(`Gespeichert: ${name}`, "ok"); updateInfo(); }
+  return ok;
+}
+const unsaved = () => state.rows.length && (state.changedAt || 0) > (state.exportedAt || 0);
+function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+$("#genBtn").addEventListener("click", () => generateDocx(true));
+async function generateDocx(check) {
+  if (!T()) { const v = await modal(`Vorlage ${M().doc} fehlt`, `<p>Bitte einmal das leere Formblatt <b>${M().doc}</b> (.docx) auswählen. Der Browser merkt es sich.</p>`, [{ label: "Später", value: false }, { label: "Formblatt wählen …", value: true, cls: "primary" }]); if (v) $("#fileTpl").click(); return; }
+  if (!window.JSZip) { toast("Word-Bibliothek konnte nicht geladen werden (Internet?).", "err"); return; }
+  if (check) {
+    const errs = groupIssues(allIssues().filter(x => x.lvl === "err"));
+    if (errs.length && !(await modal("Noch nicht vollständig", `<p>Es fehlen noch Angaben:</p><ul class="small">${errs.slice(0, 10).map(x => `<li><b>${esc(x.where)}</b>: ${esc(x.txts.join(", "))}</li>`).join("")}${errs.length > 10 ? `<li>… und ${errs.length - 10} weitere Stellen</li>` : ""}</ul><p>Trotzdem erzeugen?</p>`,
+      [{ label: "Zurück", value: false }, { label: "Trotzdem erzeugen", value: true, cls: "primary" }]))) return;
+  }
+  const btn = $("#genBtn"); btn.disabled = true; btn.textContent = "Erzeuge …";
+  try {
+    const { blob, slots, pages } = await buildDocx(state.mode, state.kopf, state.rows);
+    await saveFile(blob, `${fileStem()}.docx`);
+    toast(`${M().doc} erzeugt – ${state.rows.length} Stellen auf ca. ${pages} Blatt (${slots} Zeilen, Rest leer aufgefüllt)`, "ok");
+  } catch (e) { console.error(e); toast("Erzeugen fehlgeschlagen: " + e.message, "err"); }
+  finally { btn.disabled = false; btn.textContent = "Formblatt erzeugen (.docx)"; updateInfo(); }
+}
+
+// ---------------------------------------------------------------- Prüfung: vergessene Kreuze & Werte
+function rowIssues(r) {
+  const m = state.mode, out = [], need = (bad, key, txt, lvl = "err") => { if (bad) out.push({ key, txt, lvl }); };
+  need(!String(r.stelle || "").trim(), "stelle", "Bezeichnung der Stelle");
+  need(!String(r.probennr || "").trim(), "probennr", "Probennummer");
+  if (m === "fb030") need(!r.wasserart, "wasserart", "Kreuz Wasserart (KW/WW/MW)");
+  need(!r.zweck, "zweck", "Kreuz Zweck (A/B/C)");
+  need(!r.desinf, "desinf", "Kreuz Desinfektion (T/C/O)");
+  need(!String(r.uhrzeit || "").trim(), "uhrzeit", "Uhrzeit");
+  need(!String(r.temp || "").trim(), "temp", "Temperatur");
+  if (m === "fb030") need(!String(r.konst || "").trim(), "konst", "konstante Temperatur");
+  if (m === "fb031") {
+    need(!r.mibi && !r.metalle, "umfang", "Analysenumfang (Mibi/Metalle)");
+    need(!String(r.ph || "").trim(), "ph", "pH-Wert", "warn");
+    need(!String(r.lf || "").trim(), "lf", "Leitfähigkeit", "warn");
+  }
+  if (tempAlert(r, "temp") || tempAlert(r, "konst")) out.push({ key: "alert", txt: r.wasserart === "KW" ? "Kaltwasser über 25 °C" : "Warmwasser unter 55 °C", lvl: "warn" });
+  return out;
+}
+function kopfIssues() {
+  const k = state.kopf, out = [], need = (bad, txt, lvl = "err") => { if (bad) out.push({ txt, lvl }); };
+  need(!k.probenehmer, "Probenehmer");
+  need(!k.datum, "Probenahmedatum");
+  need(!k.grund, "Kreuz Untersuchungsgrund");
+  need(/:$/.test(k.grund || "") && !String(k.grundText || "").trim(), "Text bei „sonstige“");
+  need(!k.uebergabe, "Kreuz Übergabe an das Labor");
+  need(!String(k.auftragsnr || "").trim(), "Auftragsnummer (für Dateinamen)", "warn");
+  return out;
+}
+function groupIssues(list) {
+  const g = new Map();
+  for (const x of list) { const k = x.where + "|" + x.idx; if (!g.has(k)) g.set(k, { where: x.where, idx: x.idx, lvl: x.lvl, txts: [] }); const e = g.get(k); e.txts.push(x.txt); if (x.lvl === "err") e.lvl = "err"; }
+  return [...g.values()];
+}
+function allIssues() {
+  return [...kopfIssues().map(x => ({ ...x, where: "Kopf", idx: -1 })),
+    ...state.rows.flatMap((r, i) => rowIssues(r).map(x => ({ ...x, where: r.probennr || `Stelle ${i + 1}`, idx: i })))];
+}
+
+// ---------------------------------------------------------------- Erfassung am Handy
+let capIdx = 0, capSheet = null, wakeLock = null;
+const capOpen = () => !$("#cap").classList.contains("hide");
+async function keepAwake(on) {
+  try { if (on && "wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => wakeLock = null); }
+        else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && capOpen()) keepAwake(true); });
+function openCapture(i) {
+  if (!state.kopf.datum) { state.kopf.datum = todayIso(); renderKopf(); toast("Probenahmedatum auf heute gesetzt"); }
+  if (!state.rows.length) { state.rows.push(newRow({ zweck: state.mode === "fb030" ? "B" : "" })); assignNumbers(false); }
+  save();
+  capIdx = Math.max(0, Math.min(state.rows.length - 1, i ?? firstOpen()));
+  $("#cap").classList.remove("hide"); document.body.style.overflow = "hidden";
+  history.pushState({ cap: 1 }, "");
+  renderCap(); keepAwake(true);
+}
+function firstOpen() { const i = state.rows.findIndex(r => rowIssues(r).some(x => x.lvl === "err")); return i < 0 ? 0 : i; }
+function closeCaptureNow() {
+  closeSheetNow();
+  $("#cap").classList.add("hide"); document.body.style.overflow = "";
+  keepAwake(false); renderAll();
+}
+window.addEventListener("popstate", () => {
+  if (capSheet) closeSheetNow();
+  else if (capOpen()) closeCaptureNow();
+});
+const capVal = v => esc(v ?? "");
+function capRefHtml(r) {
+  const f = r.ref; if (!f) return "";
+  if (f.kind === "mibi") return `<div class="cref">Vorbericht${f.datum ? " " + esc(f.datum) : ""}: <b>${esc(f.temp || "–")} °C</b> · pH <b>${esc(f.ph || "–")}</b> · LF <b>${esc(f.lf || "–")}</b></div>`;
+  return `<div class="cref">Vorbericht${f.datum ? " " + esc(f.datum) : ""}: ${f.leg ? `<span class="leg ${legClass(f.leg)}">${esc(f.leg)} KBE</span> · ` : ""}<b>${esc(f.temp || "–")}</b> / <b>${esc(f.konst || "–")}</b> °C</div>`;
+}
+const CAP_FIELDS = {
+  uhrzeit: { label: "Uhrzeit", mode: "numeric", ph: "hh:mm" }, ablauf: { label: "Ablaufvolumen", mode: "decimal", ph: "–" },
+  temp: { label: "Temperatur °C", mode: "decimal", ph: "–", temp: true }, konst: { label: "konst. Temp. °C", mode: "decimal", ph: "–", temp: true },
+  ph: { label: "pH-Wert", mode: "decimal", ph: "–" }, lf: { label: "Leitf. µS/cm", mode: "numeric", ph: "–" },
+};
+const CHIP_HINT = { wasserart: { KW: "kalt", WW: "warm", MW: "Misch" }, zweck: { A: "", B: "", C: "" }, desinf: { T: "thermisch", C: "chemisch", O: "ohne" } };
+function renderCap(dir) {
+  const r = state.rows[capIdx], m = M(), n = state.rows.length;
+  if (!r) return;
+  const iss = rowIssues(r), miss = new Set(iss.filter(x => x.lvl === "err").map(x => x.key)), done = !miss.size;
+  const nDone = state.rows.filter(x => !rowIssues(x).some(y => y.lvl === "err")).length;
+  $("#capTitle").innerHTML = `<b>Stelle ${capIdx + 1} von ${n}</b><span>${esc((state.kopf.objekt || m.label).split("\n")[0])} · ${nDone} fertig</span>`;
+  $("#capProg").style.width = `${n ? nDone / n * 100 : 0}%`;
+  let h = `<div class="ccard ${dir ? "slide-" + dir : ""}">
+    <div class="chd"><span class="pn">${esc(r.probennr || "—")}</span><span class="muted small">${m.doc} · ${m.label}</span>
+      <span class="st ${done ? "done" : "open"}">${done ? "✓ vollständig" : `${miss.size} offen`}</span></div>
+    <textarea class="in cst ${miss.has("stelle") ? "missing" : ""}" data-f="stelle" rows="1" placeholder="Gebäude, Stockwerk, Wohnung, Zimmer, Entnahmestelle …">${capVal(r.stelle)}</textarea>
+    ${capRefHtml(r)}
+  </div><div class="ccard"><div class="fgrid">`;
+  for (const [k] of m.meas) {
+    const f = CAP_FIELDS[k];
+    h += `<div class="fld"><div class="fl">${f.label}${k === "uhrzeit" ? `<button class="now" data-act="now">⏱ jetzt</button>` : ""}</div>
+      <input class="in bigin ${f.temp ? "temp" : ""} ${tempAlert(r, k) ? "alert" : ""} ${miss.has(k) ? "missing" : ""}" data-f="${k}" value="${capVal(r[k])}" inputmode="${f.mode}" placeholder="${f.ph}" autocomplete="off" enterkeyhint="next"></div>`;
+  }
+  h += `</div>`;
+  for (const key of m.chips) h += `<div class="cgrp ${miss.has(key) ? "missing" : ""}"><span class="gl">${{ wasserart: "Wasserart", zweck: "Zweck", desinf: "Desinfektion" }[key]}</span>
+    <div class="bch ${key === "wasserart" ? "ww" : ""}" data-key="${key}">${CHECK[key].map(v => `<button type="button" data-v="${v}" class="${r[key] === v ? "on" : ""}">${v}${CHIP_HINT[key][v] ? `<small>${CHIP_HINT[key][v]}</small>` : ""}</button>`).join("")}</div></div>`;
+  if (m.umfang) h += `<div class="cgrp ${miss.has("umfang") ? "missing" : ""}"><span class="gl">Analysenumfang</span>
+    <div class="ctog"><button data-t="mibi" class="${r.mibi ? "on" : ""}">Mibi</button><button data-t="metalle" class="${r.metalle ? "on" : ""}">Metalle</button></div>
+    <select class="in csel" data-f="mibiExtra" ${r.mibi ? "" : "disabled"}>${Object.entries(MIBI_EXTRA).map(([k, v]) => `<option value="${k}" ${r.mibiExtra === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>`;
+  if (m.vorort) {
+    const vo = r.vorort && r.vorort.on;
+    h += `<div class="cgrp"><span class="gl">Vor-Ort-Parameter</span><div class="ctog"><button data-t="vorort" class="${vo ? "on" : ""}" style="grid-column:1/-1">${vo ? "✓ in Bemerkung (klein)" : "Geruch · Geschmack · Trübung · Färbung"}</button></div>
+      ${vo ? `<div class="vogrid">${VORORT.map(([k, l]) => `<span>${l}</span>${voSelect(k, r.vorort[k] || "ohne").replace('class="sel"', 'class="in"')}`).join("")}</div>` : ""}</div>`;
+  }
+  h += `<div class="cgrp"><span class="gl">Bemerkung</span><input class="in cbem" data-f="bemerkung" value="${capVal(r.bemerkung)}" placeholder="optional" enterkeyhint="done"></div></div>
+    <div class="cmini"><button class="btn danger" data-act="del">🗑 Stelle löschen</button><button class="btn" data-act="dup">⧉ duplizieren</button></div>`;
+  $("#capInner").innerHTML = h;
+  const ta = $("#capInner textarea.cst"); if (ta) capAutosize(ta);
+  $("#capPrev").disabled = capIdx === 0;
+  const last = capIdx === n - 1;
+  $("#capNext").textContent = last ? "Abschluss ✓" : "Weiter ›";
+  if (dir) $("#capBody").scrollTop = 0;
+}
+function capAutosize(t) { t.style.height = "auto"; t.style.height = Math.max(50, t.scrollHeight + 2) + "px"; }
+function capRefreshStatus() {
+  // nur Kopf/Status neu zeichnen, ohne Eingabefelder zu ersetzen (Tastatur bleibt offen)
+  const r = state.rows[capIdx]; if (!r) return;
+  const miss = new Set(rowIssues(r).filter(x => x.lvl === "err").map(x => x.key));
+  const st = $("#capInner .st"); if (st) { st.className = "st " + (miss.size ? "open" : "done"); st.textContent = miss.size ? `${miss.size} offen` : "✓ vollständig"; }
+  $$("#capInner [data-f]").forEach(el => el.classList.toggle("missing", miss.has(el.dataset.f)));
+  $$("#capInner .cgrp").forEach(g => { const k = g.querySelector("[data-key]")?.dataset.key || (g.querySelector('[data-t="mibi"]') ? "umfang" : null); if (k) g.classList.toggle("missing", miss.has(k)); });
+  const nDone = state.rows.filter(x => !rowIssues(x).some(y => y.lvl === "err")).length;
+  $("#capTitle span").textContent = `${(state.kopf.objekt || M().label).split("\n")[0]} · ${nDone} fertig`;
+  $("#capProg").style.width = `${nDone / state.rows.length * 100}%`;
+}
+function capGo(i, dir) { capIdx = Math.max(0, Math.min(state.rows.length - 1, i)); renderCap(dir); }
+const capBody = $("#capInner");
+capBody.addEventListener("input", e => {
+  const r = state.rows[capIdx], f = e.target.dataset.f; if (!r || !f || e.target.dataset.vo) return;
+  r[f] = e.target.value;
+  if (e.target.tagName === "TEXTAREA") capAutosize(e.target);
+  // Uhrzeit setzt sich beim ersten Messwert automatisch
+  if (["ablauf", "temp", "konst", "ph", "lf"].includes(f) && e.target.value && !String(r.uhrzeit || "").trim()) {
+    r.uhrzeit = nowHM(); const u = $('#capInner [data-f="uhrzeit"]'); if (u) { u.value = r.uhrzeit; u.classList.remove("missing"); }
+  }
+  save(); capRefreshStatus();
+});
+capBody.addEventListener("change", e => {
+  const r = state.rows[capIdx]; if (!r) return;
+  if (e.target.dataset.vo) {
+    const k = e.target.dataset.vo;
+    if (e.target.value === "__custom") { const t = prompt(`Eigener Text für „${VORORT.find(v => v[0] === k)[1]}“:`, r.vorort[k] || ""); if (t !== null && t.trim()) r.vorort[k] = t.trim(); save(); renderCap(); return; }
+    r.vorort[k] = e.target.value; save(); return;
+  }
+  const f = e.target.dataset.f; if (!f) return;
+  if (f === "mibiExtra") { r.mibiExtra = e.target.value; save(); return; }
+  if (NAV_FIELDS.includes(f)) {
+    const v = normalize(f, e.target.value);
+    if (v !== e.target.value) { e.target.value = v; r[f] = v; save(); }
+    e.target.classList.toggle("alert", tempAlert(r, f));
+  }
+  capRefreshStatus();
+});
+capBody.addEventListener("keydown", e => {
+  if (e.key !== "Enter" || e.target.tagName === "TEXTAREA" || !e.target.dataset.f) return;
+  e.preventDefault(); e.target.dispatchEvent(new Event("change", { bubbles: true }));
+  const ins = $$("#capInner input[data-f]"), i = ins.indexOf(e.target);
+  if (i >= 0 && i < ins.length - 1) { ins[i + 1].focus(); ins[i + 1].select?.(); } else e.target.blur();
+});
+capBody.addEventListener("click", async e => {
+  const r = state.rows[capIdx]; if (!r) return;
+  const chip = e.target.closest(".bch button");
+  if (chip) {
+    const key = chip.parentElement.dataset.key; r[key] = r[key] === chip.dataset.v ? "" : chip.dataset.v;
+    chip.parentElement.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === r[key]));
+    if (navigator.vibrate) navigator.vibrate(8);
+    save();
+    if (key === "wasserart") $$('#capInner [data-f="temp"],#capInner [data-f="konst"]').forEach(el => el.classList.toggle("alert", tempAlert(r, el.dataset.f)));
+    capRefreshStatus(); return;
+  }
+  const tog = e.target.closest("[data-t]");
+  if (tog) {
+    const t = tog.dataset.t;
+    if (t === "vorort") r.vorort = r.vorort ? { ...r.vorort, on: !r.vorort.on } : { on: true, geruch: "ohne", geschmack: "ohne", truebung: "ohne", faerbung: "ohne" };
+    else r[t] = !r[t];
+    save(); renderCap(); return;
+  }
+  const act = e.target.closest("[data-act]"); if (!act) return;
+  if (act.dataset.act === "now") { r.uhrzeit = nowHM(); save(); const u = $('#capInner [data-f="uhrzeit"]'); u.value = r.uhrzeit; capRefreshStatus(); }
+  else if (act.dataset.act === "dup") { const c = newRow({ ...JSON.parse(JSON.stringify(r)), id: "r" + (uid++), numAuto: true, uhrzeit: "", temp: "", konst: "", ph: "", lf: "" }); state.rows.splice(capIdx + 1, 0, c); assignNumbers(false); save(); capGo(capIdx + 1, "l"); toast("Stelle dupliziert – Messwerte leer"); }
+  else if (act.dataset.act === "del") {
+    if (!(await modal("Stelle löschen?", `<p><b>${esc(r.probennr || "")}</b> ${esc(r.stelle || "(ohne Bezeichnung)")}</p>`, [{ label: "Abbrechen", value: false }, { label: "Löschen", value: true, cls: "primary" }]))) return;
+    state.rows.splice(capIdx, 1); assignNumbers(false); save();
+    if (!state.rows.length) { history.back(); return; }
+    capGo(Math.min(capIdx, state.rows.length - 1));
+  }
+});
+function capInsertAfter() {
+  const p = state.rows[capIdx];
+  const r = newRow({ wasserart: p?.wasserart || "", zweck: p?.zweck || "", desinf: "", mibi: p?.mibi || false, metalle: p?.metalle || false, mibiExtra: p?.mibiExtra || "",
+    vorort: p?.vorort ? JSON.parse(JSON.stringify(p.vorort)) : null });
+  state.rows.splice(capIdx + 1, 0, r); assignNumbers(false); save(); capGo(capIdx + 1, "l");
+  const ta = $("#capInner textarea.cst"); ta && ta.focus();
+  toast(`Neue Stelle ${r.probennr || ""} eingefügt`);
+}
+$("#capPrev").addEventListener("click", () => { if (capIdx > 0) capGo(capIdx - 1, "r"); });
+$("#capNext").addEventListener("click", () => { document.activeElement?.blur?.(); if (capIdx < state.rows.length - 1) capGo(capIdx + 1, "l"); else openSheet("done"); });
+$("#capAdd").addEventListener("click", capInsertAfter);
+$("#capClose").addEventListener("click", () => history.back());
+$("#capList").addEventListener("click", () => openSheet("list"));
+$("#capKopf").addEventListener("click", () => openSheet("kopf"));
+$("#sheetClose").addEventListener("click", () => history.back());
+// Wischen links/rechts im Kopfbereich der Karte wechselt die Stelle
+(() => { let x0 = null, y0 = 0;
+  $("#capBody").addEventListener("touchstart", e => { const t = e.target; if (t.closest("input,textarea,select,button")) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  $("#capBody").addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) { if (dx < 0 && capIdx < state.rows.length - 1) capGo(capIdx + 1, "l"); else if (dx > 0 && capIdx > 0) capGo(capIdx - 1, "r"); } }, { passive: true });
+})();
+
+// ---------- Blätter: Liste / Kopf / Abschluss
+function openSheet(kind) {
+  if (!capSheet) history.pushState({ sheet: 1 }, "");
+  capSheet = kind; $("#sheet").classList.remove("hide"); renderSheet();
+}
+function closeSheetNow() { if (!capSheet) return; capSheet = null; $("#sheet").classList.add("hide"); if (capOpen()) renderCap(); }
+function renderSheet() {
+  const body = $("#sheetBody"), n = state.rows.length;
+  if (capSheet === "list") {
+    const nDone = state.rows.filter(x => !rowIssues(x).some(y => y.lvl === "err")).length;
+    $("#sheetTitle").textContent = "Alle Stellen"; $("#sheetSub").textContent = `${n} Stellen · ${nDone} fertig · antippen zum Öffnen`;
+    body.innerHTML = state.rows.map((r, i) => {
+      const e = rowIssues(r).filter(x => x.lvl === "err").length;
+      const vals = M().meas.filter(([k]) => k !== "uhrzeit" && r[k]).map(([k]) => r[k]).join(" / ");
+      return `<div class="litem ${i === capIdx ? "cur" : ""}" data-go="${i}"><span class="ln">${esc(r.probennr || i + 1)}</span>
+        <span class="lt">${esc(r.stelle || "(ohne Bezeichnung)")}<small>${r.uhrzeit ? esc(r.uhrzeit) + " Uhr · " : ""}${vals ? esc(vals) + " · " : ""}${e ? `<span style="color:var(--err)">${e} offen</span>` : `<span style="color:var(--ok)">vollständig</span>`}</small></span>
+        <span class="ls">${e ? "⚠️" : "✅"}</span>
+        <span class="mv"><button data-mv="-1" data-i="${i}" ${i === 0 ? "disabled" : ""}>↑</button><button data-mv="1" data-i="${i}" ${i === n - 1 ? "disabled" : ""}>↓</button></span></div>`;
+    }).join("") + `<div class="sbtns"><button class="btn" id="shAdd">＋ Stelle am Ende</button><button class="btn primary" id="shDone">Abschluss ✓</button></div>`;
+    $("#shAdd").onclick = () => { capIdx = state.rows.length - 1; history.back(); setTimeout(capInsertAfter, 60); };
+    $("#shDone").onclick = () => { capSheet = "done"; renderSheet(); };
+  } else if (capSheet === "kopf") {
+    const k = state.kopf, L = kopfLists();
+    const opt = (items, val) => [`<option value="">–</option>`, ...items.map(i => `<option ${i === val ? "selected" : ""}>${esc(i)}</option>`), ...(val && !items.includes(val) ? [`<option selected>${esc(val)}</option>`] : [])].join("");
+    $("#sheetTitle").textContent = "Kopfdaten"; $("#sheetSub").textContent = M().doc + " · " + M().label;
+    body.innerHTML = `<div class="ccard kf">
+      <div class="muted small">${esc(k.objekt || "kein Objekt").replace(/\n/g, "<br>")}</div>
+      <label class="f">Probenehmer<select class="in" data-mk="probenehmer">${opt(L.probenehmer.length ? L.probenehmer : Object.keys(settings.kz), k.probenehmer)}</select></label>
+      <label class="f">Kunde des Tages<select class="in" data-mk="kunde">${Array.from({ length: 8 }, (_, i) => `<option value="${i + 1}" ${String(i + 1) === String(k.kunde || "1") ? "selected" : ""}>${i + 1}. Kunde${i ? ` (…1${String.fromCharCode(64 + i)})` : " (…1, …2)"}</option>`).join("")}</select></label>
+      <label class="f">Probenahmedatum<input class="in" type="date" data-mk="datum" value="${esc(k.datum)}"></label>
+      <label class="f">Auftragsnummer (Dateiname)<input class="in" data-mk="auftragsnr" value="${esc(k.auftragsnr)}" placeholder="z. B. 26-1561"></label>
+    </div>
+    <div class="sec">Untersuchungsgrund</div><div class="ccard"><div class="seg" data-mseg="grund">${(L.grund || []).map(o => `<button class="${k.grund === o ? "on" : ""}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+      <input class="in ${/:$/.test(k.grund || "") ? "" : "hide"}" data-mk="grundText" value="${esc(k.grundText)}" placeholder="sonstige: …" style="margin-top:10px;height:46px;font-size:16px"></div>
+    <div class="sec">Übergabe an das Labor</div><div class="ccard"><div class="seg" data-mseg="uebergabe">${(L.uebergabe || []).map(o => `<button class="${(k.uebergabe || "").toLowerCase() === o.toLowerCase() ? "on" : ""}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>
+    <p class="muted small">Auftraggeber, Betreiber und Objekt werden im Büro vorbereitet.</p>`;
+    body.querySelectorAll("[data-mk]").forEach(el => el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => {
+      k[el.dataset.mk] = el.value; if (["probenehmer", "kunde"].includes(el.dataset.mk)) assignNumbers(false); save();
+    }));
+    body.querySelectorAll("[data-mseg] button").forEach(b => b.onclick = () => { const key = b.parentElement.dataset.mseg; k[key] = k[key] === b.dataset.v ? "" : b.dataset.v; save(); renderSheet(); });
+  } else if (capSheet === "done") {
+    const iss = allIssues(), errs = iss.filter(x => x.lvl === "err"), warns = iss.filter(x => x.lvl === "warn");
+    $("#sheetTitle").textContent = "Abschluss"; $("#sheetSub").textContent = `${n} Stellen · ${M().doc}`;
+    const item = x => `<div class="issue ${x.lvl}" data-go="${x.idx}"><span>${x.lvl === "err" ? "⛔" : "⚠️"}</span><span><b>${esc(x.where)}</b> · ${esc(x.txts.join(", "))}</span></div>`;
+    const ge = groupIssues(errs), gw = groupIssues(warns);
+    body.innerHTML = (errs.length ? `<div class="sec">Fehlt noch – ${ge.length} ${ge.length === 1 ? "Eintrag" : "Einträge"} (antippen)</div>${ge.map(item).join("")}` : `<div class="okbox">✓ Alle Kreuze und Werte vollständig</div>`)
+      + (warns.length ? `<div class="sec">Hinweise</div>${gw.map(item).join("")}` : "")
+      + (unsaved() ? `<div class="unsaved">● Änderungen sind auf dem Handy gesichert, aber noch nicht als Datei gespeichert.</div>` : "")
+      + `<div class="sbtns"><button class="btn primary" id="shSave">💾 Auftrag speichern (${esc(fileStem())}.json)</button>
+         <button class="btn" id="shGen">📄 Formblatt erzeugen (.docx)</button></div>
+         <p class="muted small" style="margin-top:12px">Speichern öffnet am Handy das Teilen-Menü: dort „In Dateien sichern“ (iPhone) bzw. OneDrive wählen.</p>`;
+    $("#shSave").onclick = async () => { await exportJson(); renderSheet(); };
+    $("#shGen").onclick = () => generateDocx(true);
+  }
+}
+$("#sheetBody").addEventListener("click", e => {
+  const mv = e.target.closest("[data-mv]");
+  if (mv) { e.stopPropagation(); const i = +mv.dataset.i, j = i + +mv.dataset.mv; if (j < 0 || j >= state.rows.length) return;
+    const [x] = state.rows.splice(i, 1); state.rows.splice(j, 0, x); if (capIdx === i) capIdx = j; else if (capIdx === j) capIdx = i; assignNumbers(false); save(); renderSheet(); return; }
+  const go = e.target.closest("[data-go]");
+  if (go) { const i = +go.dataset.go; if (i < 0) { capSheet = "kopf"; renderSheet(); return; } capIdx = i; history.back(); }
+});
+$("#capBtn").addEventListener("click", () => openCapture());
+$("#mCap").addEventListener("click", () => openCapture());
+$("#mOpen").addEventListener("click", () => $("#fileJson").click());
+$("#mSave").addEventListener("click", () => { if (!state.rows.length) return toast("Noch nichts zu speichern.", "warn"); exportJson(); });
+
+// ---------------------------------------------------------------- Formblätter neben dem Tool (z. B. GitHub Pages)
+const TPL_FILES = { fb030: "FB_030_Probenahmeprotokoll_Legionellen_V3.docx", fb031: "FB_031_Probenahmeprotokoll_Mibi-Chemie_V5.docx" };
+async function loadServerTemplates() {
+  if (!/^https?:$/.test(location.protocol)) return;   // als Datei geöffnet: nur Hinterlegen per Auswahl
+  await Promise.all(Object.entries(TPL_FILES).map(async ([mode, file]) => {
+    try {
+      const r = await fetch(file, { cache: "no-cache" }); if (!r.ok) return;
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      const cur = templates[mode];
+      if (cur && cur.source === "server" && cur.bytes.length === bytes.length && cur.bytes.every((b, i) => b === bytes[i])) return;
+      await addTemplate(file, bytes, true, "server");
+    } catch (e) { console.warn("Formblatt vom Server nicht geladen:", file, e); }
+  }));
+}
+
+// ---------------------------------------------------------------- Start
+(async function init() {
+  $("#verBadge").textContent = "v" + APP.version;
+  $("#footName").textContent = `${APP.name} · V${APP.version} · Made with Love ©`;
+  $("#feedback").href = `mailto:${APP.mail}?subject=${encodeURIComponent(`Feedback: ${APP.name} V${APP.version}`)}`;
+  try {
+    for (const key of ["tpl_fb030", "tpl_fb031"]) {
+      const t = await idbGet(key);
+      if (t && t.bytes) await addTemplate(t.name, new Uint8Array(t.bytes), false);
+    }
+    if (!templates.fb030) {   // in v1.0 gespeicherte Vorlage einmalig übernehmen
+      const t = await idbGet("template");
+      if (t && t.bytes) await addTemplate(t.name, new Uint8Array(t.bytes), true);
+    }
+  } catch (e) { console.warn(e); }
+  await loadServerTemplates();
+  setMode(state.mode, true);
+  renderAll();
+  if (Object.values(state.kopf).some(v => v && v !== "1")) $("#kopfCard").open = true;
+})();
+</script>
+</body>
+</html>
