@@ -474,7 +474,7 @@ footer a{color:#0f766e;text-decoration:none}
 
 <script>
 "use strict";
-const APP = { name: "Probenahmeprotokoll-Generator", version: "1.5.1", mail: "cryptopower@outlook.de" };
+const APP = { name: "Probenahmeprotokoll-Generator", version: "1.5.2", mail: "cryptopower@outlook.de" };
 const LS_KEY = "fb030gen.state.v1", LS_SET = "fb030gen.settings.v1";
 const LS_WS = mode => "fb030gen.ws." + mode;   // eigener Arbeitsbereich je Formblatt (Legionellen / Mibi-Chemie)
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -855,7 +855,7 @@ const FS_CELL = 20, FS_BEM = 18;   // Schriftgrad in halben Punkt: 10 pt in den 
 function bemerkungLines(r, mode) {
   const lines = [];
   if (mode === "fb031" && r.mibi && r.mibiExtra) lines.push({ text: MIBI_EXTRA_TEXT[r.mibiExtra], size: 14 });
-  if (mode === "fb031" && r.vorort && r.vorort.on) for (const [k, label] of VORORT) if (r.vorort[k]) lines.push({ text: `${label}: ${r.vorort[k]}`, size: 14 });
+  if (mode === "fb031" && r.metalle && r.vorort && r.vorort.on) for (const [k, label] of VORORT) if (r.vorort[k]) lines.push({ text: `${label}: ${r.vorort[k]}`, size: 14 });
   for (const t of String(r.bemerkung || "").split("\n")) if (t.trim()) lines.push({ text: t, size: FS_BEM });
   return lines;
 }
@@ -1207,8 +1207,11 @@ async function importPdf(file) {
     if (!choice) return;
     mode = choice.mode; bumpKunde = !!choice.bump;
   }
-  const newRows = res.rows.map(r => newRow({ stelle: r.stelle, zweck: r.zweck || "", wasserart: r.wasserart || "",
-    mibi: !!r.mibi, metalle: !!r.metalle, mibiExtra: r.mibiExtra || "", ref: r.ref }));
+  const newRows = res.rows.flatMap(r => {
+    const base = { stelle: r.stelle, zweck: r.zweck || "", wasserart: r.wasserart || "", mibiExtra: r.mibiExtra || "", ref: r.ref };
+    if (r.mibi && r.metalle) return [newRow({ ...base, metalle: true, mibi: false, zweck: "C", desinf: "O" }), newRow({ ...base, mibi: true, metalle: false })];
+    return [newRow({ ...base, mibi: !!r.mibi, metalle: !!r.metalle, ...(r.metalle && !r.mibi ? { zweck: r.zweck || "C", desinf: "O" } : {}) })];
+  });
   state.rows = mode === "append" ? state.rows.concat(newRows) : newRows;
   const k = state.kopf, filled = [];
   // Neuer Kunde? Dann die Kundendaten im Kopf ersetzen statt nur Lücken zu füllen.
@@ -1307,7 +1310,7 @@ function renderBulk() {
   $$("[data-bulkt]").forEach(b => b.onclick = () => { const key = b.dataset.bulkt, on = !state.rows.every(r => r[key]); state.rows.forEach(r => r[key] = on); save(); renderRows(); toast(`${key === "mibi" ? "Mibi" : "Metalle"} bei allen ${on ? "an" : "aus"}`); });
   $("#bulkExtraBtn")?.addEventListener("click", () => { const v = $("#bulkExtra").value; state.rows.forEach(r => { r.mibiExtra = v; if (v) r.mibi = true; }); save(); renderRows(); toast(`Mibi-Umfang „${MIBI_EXTRA[v]}“ überall gesetzt`); });
   $("#bulkAblaufBtn")?.addEventListener("click", () => { const v = ablaufL($("#bulkAblauf").value); state.rows.forEach(r => r.ablauf = v); save(); renderRows(); toast(v ? `Ablaufvolumen „${v}“ überall` : "Ablaufvolumen geleert"); });
-  if (m.vorort) $("#bulkVo").onclick = () => { state.rows.forEach(r => r.vorort = { on: true, geruch: "ohne", geschmack: "ohne", truebung: "ohne", faerbung: "ohne" }); save(); renderRows(); toast("Vor-Ort-Parameter bei allen auf „ohne“"); };
+  if (m.vorort) $("#bulkVo").onclick = () => { state.rows.forEach(r => { if (r.metalle) r.vorort = VO_DEFAULT(); }); save(); renderRows(); toast("Vor-Ort-Parameter bei allen Chemie-Proben auf „ohne“"); };
   if (m.vorort) $("#bulkVoOff").onclick = () => { state.rows.forEach(r => { if (r.vorort) r.vorort.on = false; }); save(); renderRows(); };
   // Kopfzeile der Liste
   $("#rhead").innerHTML = `<span class="w-h"></span><span class="w-nr">#</span><span class="w-pn">Probennr.</span><span class="w-st">Entnahmestelle</span>` +
@@ -1320,6 +1323,12 @@ function legClass(v) {
   return n >= 100 ? "hi" : "mid";
 }
 const num = s => { const n = parseFloat(String(s || "").replace(",", ".")); return isNaN(n) ? null : n; };
+// Mibi/Chemie: pro Probe entweder Mibi oder Chemie (Metalle). Chemie = Zufallsstichprobe → meist Zweck C, ohne Desinfektion
+function toggleUmfang(r, t) {
+  const on = !r[t]; r.mibi = false; r.metalle = false; r[t] = on;
+  if (t === "metalle" && on) { if (!r.zweck) r.zweck = "C"; if (!r.desinf) r.desinf = "O"; }
+}
+const VO_DEFAULT = () => ({ on: true, geruch: "ohne", geschmack: "ohne", truebung: "ohne", faerbung: "ohne" });
 function plausCheck(r) {
   const key = state.mode === "fb030" ? "konst" : "temp", v = num(r[key]);
   if (v === null || !["KW", "WW"].includes(r.wasserart)) return null;
@@ -1345,10 +1354,10 @@ function rowHtml(r, i, animate) {
   const m = M();
   const meas = m.meas.map(([k, l]) => `<input class="in meas w-meas ${k === "temp" || k === "konst" ? "temp" : ""} ${tempAlert(r, k) ? "alert" : ""}" data-f="${k}" value="${esc(r[k])}" placeholder="${esc(l.split(" ")[0])}" inputmode="${k === "uhrzeit" || k === "ablauf" ? "text" : "decimal"}">`).join("");
   let l2 = m.chips.map(k => chipsHtml(k, r[k], k === "wasserart" ? "ww" : "")).join("");
-  if (m.umfang) l2 += `<div class="grp"><span class="gl">Umfang</span><button class="tog ${r.mibi ? "on" : ""}" data-t="mibi">Mibi</button><button class="tog ${r.metalle ? "on" : ""}" data-t="metalle">Metalle</button>
+  if (m.umfang) l2 += `<div class="grp"><span class="gl">Umfang</span><button class="tog ${r.mibi ? "on" : ""}" data-t="mibi">Mibi</button><button class="tog ${r.metalle ? "on" : ""}" data-t="metalle" title="Chemie (Metalle) – Zufallsstichprobe">Chemie</button>
       <select class="sel" data-f="mibiExtra" ${r.mibi ? "" : "disabled"}>${Object.entries(MIBI_EXTRA).map(([k, v]) => `<option value="${k}" ${r.mibiExtra === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>`;
   const vo = r.vorort && r.vorort.on;
-  if (m.vorort) l2 += `<div class="grp vo"><button class="tog ${vo ? "on" : ""}" data-t="vorort" title="Geruch, Geschmack, Trübung, Färbung in die Bemerkung">Vor-Ort</button>` +
+  if (m.vorort && r.metalle) l2 += `<div class="grp vo"><button class="tog ${vo ? "on" : ""}" data-t="vorort" title="Geruch, Geschmack, Trübung, Färbung in die Bemerkung">Vor-Ort</button>` +
     (vo ? VORORT.map(([k, l]) => `<span class="vl">${l}</span>${voSelect(k, r.vorort[k] || "ohne")}`).join("") : "") + `</div>`;
   l2 += `<div class="bem"><input class="in" data-f="bemerkung" value="${esc(r.bemerkung)}" placeholder="Bemerkung"></div>` + refHtml(r);
   return `<div class="row${animate ? " new" : ""}" data-id="${r.id}">
@@ -1483,7 +1492,8 @@ $("#rowList").addEventListener("click", e => {
   const tog = e.target.closest("[data-t]");
   if (tog) {
     const t = tog.dataset.t;
-    if (t === "vorort") { r.vorort = r.vorort ? { ...r.vorort, on: !r.vorort.on } : { on: true, geruch: "ohne", geschmack: "ohne", truebung: "ohne", faerbung: "ohne" }; }
+    if (t === "vorort") { r.vorort = r.vorort ? { ...r.vorort, on: !r.vorort.on } : VO_DEFAULT(); }
+    else if (t === "mibi" || t === "metalle") toggleUmfang(r, t);
     else r[t] = !r[t];
     save(); rerenderRow(i); return;
   }
@@ -1720,7 +1730,7 @@ function rowIssues(r) {
   need(!String(r.temp || "").trim(), "temp", "Temperatur");
   if (m === "fb030") need(!String(r.konst || "").trim(), "konst", "konst. Temperatur");
   if (m === "fb031") {
-    need(!r.mibi && !r.metalle, "umfang", "Analysenumfang");
+    need(!r.mibi && !r.metalle, "umfang", "Analysenumfang (Mibi oder Chemie)");
     need(!String(r.ph || "").trim(), "ph", "pH-Wert noch offen", "warn");
     need(!String(r.lf || "").trim(), "lf", "Leitfähigkeit noch offen", "warn");
   }
@@ -1766,7 +1776,7 @@ function reviewHtml() {
     const cells = m.meas.map(([key]) => `<span><small>${label[key]}</small>${val(key, key === "ablauf" ? ablaufL(r[key]) : r[key])}</span>`).join("");
     const chips = m.chips.map(key => `<span><small>${{ wasserart: "Wasser", zweck: "Zweck", desinf: "Desinf." }[key]}</small>${val(key, r[key])}</span>`).join("");
     const extra = [];
-    if (m.umfang) extra.push(r.mibi || r.metalle ? [r.mibi ? (MIBI_EXTRA[r.mibiExtra] ? "Mibi " + MIBI_EXTRA[r.mibiExtra].replace(/^Mibi\s*/i, "") : "Mibi") : "", r.metalle ? "Metalle" : ""].filter(Boolean).join(" + ") : '<span class="rv-miss">Umfang fehlt</span>');
+    if (m.umfang) extra.push(r.mibi || r.metalle ? [r.mibi ? (MIBI_EXTRA[r.mibiExtra] ? "Mibi " + MIBI_EXTRA[r.mibiExtra].replace(/^Mibi\s*/i, "") : "Mibi") : "", r.metalle ? "Chemie (Metalle)" : ""].filter(Boolean).join(" + ") : '<span class="rv-miss">Umfang fehlt</span>');
     if (m.vorort && r.vorort && r.vorort.on) extra.push("Vor-Ort: " + VORORT.map(([key, l]) => `${l} ${esc(r.vorort[key] || "ohne")}`).join(", "));
     if (r.bemerkung) extra.push("Bemerkung: " + esc(r.bemerkung));
     return `<div class="ccard rv ${miss.size ? "rv-open" : ""}" data-go="${i}"><div class="rv-h"><span class="pn">${esc(r.probennr || "—")}</span> ${esc(fullStelle(r) || "(ohne Bezeichnung)")} <span class="rv-st">${miss.size ? "⚠️" : "✅"}</span></div>
@@ -1866,15 +1876,16 @@ function renderCap(dir) {
   for (const key of m.chips) h += `<div class="cgrp ${miss.has(key) ? "missing" : ""}"><span class="gl">${{ wasserart: "Wasserart", zweck: "Zweck", desinf: "Desinfektion" }[key]}</span>
     <div class="bch ${key === "wasserart" ? "ww" : ""}" data-key="${key}">${CHECK[key].map(v => `<button type="button" data-v="${v}" class="${r[key] === v ? "on" : ""}">${v}${CHIP_HINT[key][v] ? `<small>${CHIP_HINT[key][v]}</small>` : ""}</button>`).join("")}</div></div>`;
   if (m.umfang) h += `<div class="cgrp ${miss.has("umfang") ? "missing" : ""}"><span class="gl">Analysenumfang</span>
-    <div class="ctog"><button data-t="mibi" class="${r.mibi ? "on" : ""}">Mibi</button><button data-t="metalle" class="${r.metalle ? "on" : ""}">Metalle</button></div>
-    <select class="in csel" data-f="mibiExtra" ${r.mibi ? "" : "disabled"}>${Object.entries(MIBI_EXTRA).map(([k, v]) => `<option value="${k}" ${r.mibiExtra === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>`;
-  if (m.vorort) {
+    <div class="ctog"><button data-t="mibi" class="${r.mibi ? "on" : ""}">Mibi</button><button data-t="metalle" class="${r.metalle ? "on" : ""}">Chemie (Metalle)</button></div>
+    ${r.mibi ? `<select class="in csel" data-f="mibiExtra">${Object.entries(MIBI_EXTRA).map(([k, v]) => `<option value="${k}" ${r.mibiExtra === k ? "selected" : ""}>${v}</option>`).join("")}</select>` : ""}</div>`;
+  if (m.vorort && r.metalle) {
     const vo = r.vorort && r.vorort.on;
     h += `<div class="cgrp"><span class="gl">Vor-Ort-Parameter</span><div class="ctog"><button data-t="vorort" class="${vo ? "on" : ""}" style="grid-column:1/-1">${vo ? "✓ in Bemerkung (klein)" : "Geruch · Geschmack · Trübung · Färbung"}</button></div>
       ${vo ? `<div class="vogrid">${VORORT.map(([k, l]) => `<span>${l}</span>${voSelect(k, r.vorort[k] || "ohne").replace('class="sel"', 'class="in"')}`).join("")}</div>` : ""}</div>`;
   }
   h += `<div class="cgrp"><span class="gl">Bemerkung</span><input class="in cbem" data-f="bemerkung" value="${capVal(r.bemerkung)}" placeholder="optional" enterkeyhint="done"></div></div>
-    <div class="cmini"><button class="btn danger" data-act="del">🗑 Stelle löschen</button><button class="btn" data-act="dup">⧉ gleicher Ort …</button></div>`;
+    <div class="cmini"><button class="btn danger" data-act="del">🗑 Stelle löschen</button><button class="btn" data-act="dup">⧉ gleicher Ort …</button></div>
+    ${m.umfang && r.metalle ? `<button class="btn primary" data-act="dup" data-to="mibi" style="width:100%;height:46px;margin-top:8px;border-radius:12px">＋ Mibi an dieser Stelle</button>` : ""}`;
   $("#capInner").innerHTML = h;
   $$("#capInner textarea.cst").forEach(capAutosize);
   renderPlaus();
@@ -1949,7 +1960,8 @@ capBody.addEventListener("click", async e => {
   const tog = e.target.closest("[data-t]");
   if (tog) {
     const t = tog.dataset.t;
-    if (t === "vorort") r.vorort = r.vorort ? { ...r.vorort, on: !r.vorort.on } : { on: true, geruch: "ohne", geschmack: "ohne", truebung: "ohne", faerbung: "ohne" };
+    if (t === "vorort") r.vorort = r.vorort ? { ...r.vorort, on: !r.vorort.on } : VO_DEFAULT();
+    else if (t === "mibi" || t === "metalle") toggleUmfang(r, t);
     else r[t] = !r[t];
     save(); renderCap(); return;
   }
@@ -1973,6 +1985,21 @@ capBody.addEventListener("click", async e => {
     const pc = plausCheck(r); if (!pc) return; r.wasserart = pc.to; save(); renderCap(); toast(`Wasserart auf ${pc.to} geändert`, "ok");
   }
   else if (act.dataset.act === "plausok") { const pc = plausCheck(r); if (pc) { r.plausOk = pc.tag; save(); } renderPlaus(); capRefreshStatus(); }
+  else if (act.dataset.act === "dup" && state.mode === "fb031") {
+    const opts = [{ label: "Abbrechen", value: null }];
+    if (r.metalle) opts.push({ label: "Gleiche Stelle als Mibi", value: "mibi", cls: "primary" });
+    if (r.mibi) opts.push({ label: "Gleiche Stelle als Chemie", value: "chemie" });
+    opts.push({ label: "Gleiche Stelle (Kopie)", value: "copy" }, { label: "Weitere Entnahmestelle", value: "other", cls: r.metalle ? "" : "primary" });
+    const v = act.dataset.to || await modal("Nächste Probe", `<p class="muted small" style="margin-bottom:8px">${esc(fullStelle(r) || "–")}</p>`, opts);
+    if (!v) return;
+    const c = newRow({ ort: r.ort, stelle: v === "other" ? "" : r.stelle, wasserart: r.wasserart, zweck: r.zweck, desinf: r.desinf,
+      mibi: r.mibi, metalle: r.metalle, mibiExtra: r.mibiExtra, vorort: r.vorort ? JSON.parse(JSON.stringify(r.vorort)) : null });
+    if (v === "mibi") Object.assign(c, { mibi: true, metalle: false, zweck: "", desinf: "", vorort: null });
+    if (v === "chemie") Object.assign(c, { mibi: false, metalle: true, zweck: "C", desinf: "O" });
+    state.rows.splice(capIdx + 1, 0, c); assignNumbers(false); save(); capGo(capIdx + 1, "l");
+    if (v === "other") { const ta = $('#capInner textarea[data-f="stelle"]'); ta && ta.focus(); toast("Gleicher Ort – Entnahmestelle eintragen"); }
+    else toast(`${c.probennr || "Neue Probe"}: ${v === "mibi" ? "Mibi – Zweck und Desinfektion wählen" : v === "chemie" ? "Chemie" : "Kopie"}`, "ok");
+  }
   else if (act.dataset.act === "dup") {
     const base = String(r.stelle || "").replace(/\s*\((KW|WW|MW)\)\s*$/i, "").trim();
     const twin = r.wasserart === "WW" ? ["KW"] : r.wasserart === "KW" ? ["WW"] : ["KW", "WW"];
