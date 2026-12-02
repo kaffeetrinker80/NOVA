@@ -128,6 +128,15 @@ input.nrin{width:28px;height:28px;border:2px solid var(--teal);border-radius:8px
 .handle:active{cursor:grabbing}
 .nr{height:28px;border-radius:8px;background:var(--teal-soft);color:#0f766e;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px}
 .row textarea.stelle{min-height:36px;height:36px;resize:none;overflow:hidden;line-height:1.35;padding:7px 9px}
+.st2{display:flex;flex-direction:column;gap:4px}
+.row textarea.stelle.ort{color:#334155;background:#f8fafc}
+.in.plaus,.cap .bigin.plaus{border-color:#dc2626!important;background:#fef2f2!important}
+.plausbox{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:10px 12px;font-size:14px;color:#7f1d1d}
+.plausbox b{color:#991b1b}
+.plausbox .pb{margin-left:auto;display:flex;gap:6px}
+.plausbox .btn{height:36px;border-radius:9px;font-size:13.5px}
+.cap .flab{font-size:11.5px;font-weight:700;color:var(--muted);margin:8px 2px 3px;display:block;text-transform:uppercase;letter-spacing:.03em}
+.cap textarea.cort{background:#f8fafc}
 .meas{text-align:center;font-weight:700;padding:7px 4px}
 .meas.temp{background:#fffdf5}
 .meas.alert{border-color:#f59e0b;background:var(--warn-bg)}
@@ -465,7 +474,7 @@ footer a{color:#0f766e;text-decoration:none}
 
 <script>
 "use strict";
-const APP = { name: "Probenahmeprotokoll-Generator", version: "1.5.0", mail: "cryptopower@outlook.de" };
+const APP = { name: "Probenahmeprotokoll-Generator", version: "1.5.1", mail: "cryptopower@outlook.de" };
 const LS_KEY = "fb030gen.state.v1", LS_SET = "fb030gen.settings.v1";
 const LS_WS = mode => "fb030gen.ws." + mode;   // eigener Arbeitsbereich je Formblatt (Legionellen / Mibi-Chemie)
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -516,9 +525,27 @@ let uid = Date.now();
 function emptyKopf() { return { auftraggeber: "", betreiber: "", objekt: "", auftragsnr: "", probenehmer: "", kunde: "1", datum: "", gebaeude: "", grund: "", grundText: "", uebergabe: "Kurierdienst" }; }
 function emptyState() { return { mode: "fb030", kopf: emptyKopf(), rows: [], source: null }; }
 function newRow(p = {}) {
-  return Object.assign({ id: "r" + (uid++), probennr: "", numAuto: true, stelle: "", uhrzeit: "", wasserart: "", zweck: "", desinf: "",
+  const r = Object.assign({ id: "r" + (uid++), probennr: "", numAuto: true, ort: "", stelle: "", uhrzeit: "", wasserart: "", zweck: "", desinf: "",
     ablauf: "", temp: "", konst: "", ph: "", lf: "", mibi: false, metalle: false, mibiExtra: "",
-    vorort: null, bemerkung: "", ref: null }, p);
+    vorort: null, bemerkung: "", ref: null, plausOk: "" }, p);
+  // ältere Daten / Prüfbericht: eine Zeile → Ort + Entnahmestelle aufteilen
+  if (p.ort === undefined && r.stelle) { const [o, st] = splitStelle(r.stelle); r.ort = o; r.stelle = st; }
+  return r;
+}
+// Trennung an der ersten Raum-/Armaturangabe: „Malvenweg 1, DG links, Meier, Bad, WB, EH“ → Ort | Bad, WB, EH
+const ROOM_RE = /^(bad|gäste|gaeste|wc|küche|kueche|teeküche|teekueche|kochnische|dusch|heiz|technik|hausanschl|har\b|wasch|pflege|spül|spuel|sanitär|sanitaer|umkleide|labor|werkstatt|putz|abstell|zirk|ww[- ]|kw[- ]|warmwasser|kaltwasser|speicher|ausguss|ausgussbecken|wb\b|wt\b|sb\b|eh\b|ehm\b|zg\b|brause|badewanne|wanne|entnahme|probenahme|pnv)/i;
+function splitStelle(text) {
+  const t = String(text || "").trim(); if (!t) return ["", ""];
+  const parts = t.split(/\s*,\s*/);
+  const i = parts.findIndex((x, k) => k > 0 && (ROOM_RE.test(x) || /^\S*(küche|kueche|bad|wc|dusche)\b/i.test(x)));
+  return i > 0 ? [parts.slice(0, i).join(", "), parts.slice(i).join(", ")] : ["", t];
+}
+const fullStelle = r => [r.ort, r.stelle].map(x => String(x || "").trim()).filter(Boolean).join(", ");
+// im Protokoll: eine Zeile; nur wenn es nicht passt, Ort in Zeile 1 und Entnahmestelle in Zeile 2
+function stelleDoc(r, widthTw) {
+  const full = fullStelle(r), o = String(r.ort || "").trim(), st = String(r.stelle || "").trim();
+  if (o && st && widthTw && wrapCount(full, FS_CELL, Math.max(300, widthTw - 230)) > 1) return o + "\n" + st;
+  return full;
 }
 function normState(s) {
   const st = Object.assign(emptyState(), s);
@@ -850,7 +877,7 @@ function wrapCount(text, size, widthTw) {
 function estRowHeight(r, mode, widths) {
   // Zeilenhöhe in twips (Arial, einfacher Zeilenabstand ≈ 1,15 × Schriftgröße), leicht vorsichtig
   const cell = (lines, w) => lines.reduce((h, l) => h + wrapCount(l.text, l.size, Math.max(300, (w || 2000) - 230)) * l.size * 11.5, 0);
-  const hs = [cell(toLines(r.stelle, FS_CELL), widths.stelle)];
+  const hs = [cell(toLines(stelleDoc(r, widths.stelle), FS_CELL), widths.stelle)];
   if (widths.bemerkung) hs.push(cell(bemerkungLines(r, mode), widths.bemerkung));
   return Math.max(...hs) * 1.03 + 30;
 }
@@ -926,7 +953,7 @@ function layoutTables(doc, mode, rows) {
   }
   const slotsPrepared = [];
   for (const t of out) { const trs = kids(t, "tr"), h = headerMap(trs[0]); for (const tr of trs.slice(1)) slotsPrepared.push([tr, h]); }
-  return { slotsPrepared, pages: counts.length };
+  return { slotsPrepared, pages: counts.length, widths };
 }
 function fieldRuns(doc, rpr, instr, shown) {
   const mk = (child) => { const r = wEl(doc, "r"); if (rpr) r.appendChild(rpr.cloneNode(true)); r.appendChild(child); return r; };
@@ -993,7 +1020,7 @@ async function buildDocx(mode, kopf, rows) {
       p.appendChild(makeRun(doc, " " + kopf.grundText, null, true, 20));
   }
 
-  const { slotsPrepared, pages } = layoutTables(doc, mode, rows);
+  const { slotsPrepared, pages, widths: stWidths } = layoutTables(doc, mode, rows);
   setPageFields(zip, await Promise.all(Object.keys(zip.files).filter(n => /^word\/footer\d*\.xml$/.test(n)).map(async n => [n, await zip.file(n).async("string")])));
 
   const slots = slotsPrepared;
@@ -1014,7 +1041,7 @@ async function buildDocx(mode, kopf, rows) {
       }
       if (key === "probennr") for (const p of kids(cells[0], "p")) { const ppr = kids(p, "pPr")[0], jc = ppr && kids(ppr, "jc")[0]; if (jc) ppr.removeChild(jc); }
       if (key === "bemerkung") { setCellLines(cells[0], r ? bemerkungLines(r, mode) : []); continue; }
-      const val = r ? (key === "ablauf" ? ablaufL(r[key]) : String(r[key] || "").trim()) : "";
+      const val = r ? (key === "ablauf" ? ablaufL(r[key]) : key === "stelle" ? stelleDoc(r, stWidths.stelle) : String(r[key] || "").trim()) : "";
       setCellLines(cells[0], toLines(val, FS_CELL));
     }
   });
@@ -1293,6 +1320,15 @@ function legClass(v) {
   return n >= 100 ? "hi" : "mid";
 }
 const num = s => { const n = parseFloat(String(s || "").replace(",", ".")); return isNaN(n) ? null : n; };
+function plausCheck(r) {
+  const key = state.mode === "fb030" ? "konst" : "temp", v = num(r[key]);
+  if (v === null || !["KW", "WW"].includes(r.wasserart)) return null;
+  const tag = `${r.wasserart}|${r[key]}`; if (r.plausOk === tag) return null;
+  if (r.wasserart === "WW" && v < 25) return { key, v: r[key], from: "WW", to: "KW", tag };
+  if (r.wasserart === "KW" && v >= 30) return { key, v: r[key], from: "KW", to: "WW", tag };
+  return null;
+}
+const plausText = p => `<b>${esc(p.v)} °C</b> bei ${p.from === "WW" ? "Warmwasser" : "Kaltwasser"} – meinst du <b>${p.to}</b>?`;
 function tempAlert(r, key) {
   if (key !== "temp" && key !== "konst") return false;
   const v = num(r[key]); if (v === null) return false;
@@ -1320,7 +1356,7 @@ function rowHtml(r, i, animate) {
       <div class="handle w-h" title="Ziehen zum Verschieben" draggable="true">⠿</div>
       <button class="nr w-nr" data-act="pos" title="Position ändern: klicken und neue Nummer eintippen">${i + 1}</button>
       <input class="in pnum w-pn ${r.numAuto ? "" : "manual"}" data-f="probennr" value="${esc(r.probennr)}" placeholder="—" title="${r.numAuto ? "automatisch vergeben" : "von Hand geändert"}">
-      <div class="w-st"><textarea class="in stelle" data-f="stelle" rows="1" placeholder="Gebäude, Stockwerk, Wohnung, Zimmer, Entnahmestelle …">${esc(r.stelle)}</textarea></div>
+      <div class="w-st st2"><textarea class="in stelle ort" data-f="ort" rows="1" placeholder="Ort: Haus, Stockwerk, Wohnung, Name">${esc(r.ort)}</textarea><textarea class="in stelle" data-f="stelle" rows="1" placeholder="Entnahmestelle: Raum, Armatur">${esc(r.stelle)}</textarea></div>
       ${meas}
       <div class="actions w-act">
         <button class="iconbtn" data-act="up" title="nach oben">↑</button>
@@ -1410,7 +1446,11 @@ $("#rowList").addEventListener("change", e => {
   if (f && NAV_FIELDS.includes(f)) {
     const v = normalize(f, e.target.value);
     if (v !== e.target.value) { e.target.value = v; state.rows[i][f] = v; save(); }
-    if (f === "temp" || f === "konst") e.target.classList.toggle("alert", tempAlert(state.rows[i], f));
+    if (f === "temp" || f === "konst") {
+      const r = state.rows[i]; e.target.classList.toggle("alert", tempAlert(r, f));
+      const pc = plausCheck(r); e.target.classList.toggle("plaus", !!pc && pc.key === f);
+      if (pc && pc.key === f) toast(`${r.probennr || "Stelle " + (i + 1)}: ${pc.v} °C bei ${pc.from} – meinst du ${pc.to}?`, "warn");
+    }
   }
 });
 $("#rowList").addEventListener("keydown", e => {
@@ -1671,7 +1711,7 @@ async function generateDocx(check) {
 // ---------------------------------------------------------------- Prüfung: vergessene Kreuze & Werte
 function rowIssues(r) {
   const m = state.mode, out = [], need = (bad, key, txt, lvl = "err") => { if (bad) out.push({ key, txt, lvl }); };
-  need(!String(r.stelle || "").trim(), "stelle", "Bezeichnung");
+  need(!fullStelle(r), "stelle", "Bezeichnung");
   need(!String(r.probennr || "").trim(), "probennr", "Probennummer");
   if (m === "fb030") need(!r.wasserart, "wasserart", "Wasserart");
   need(!r.zweck, "zweck", "Zweck");
@@ -1684,6 +1724,7 @@ function rowIssues(r) {
     need(!String(r.ph || "").trim(), "ph", "pH-Wert noch offen", "warn");
     need(!String(r.lf || "").trim(), "lf", "Leitfähigkeit noch offen", "warn");
   }
+  const pc = plausCheck(r); if (pc) out.push({ key: "plaus", txt: `${pc.v} °C bei ${pc.from} – ${pc.to}?`, lvl: "warn" });
   if (tempAlert(r, "temp") || tempAlert(r, "konst")) out.push({ key: "alert", txt: r.wasserart === "KW" ? "Kaltwasser über 25 °C" : "Warmwasser unter 55 °C", lvl: "warn" });
   return out;
 }
@@ -1728,7 +1769,7 @@ function reviewHtml() {
     if (m.umfang) extra.push(r.mibi || r.metalle ? [r.mibi ? (MIBI_EXTRA[r.mibiExtra] ? "Mibi " + MIBI_EXTRA[r.mibiExtra].replace(/^Mibi\s*/i, "") : "Mibi") : "", r.metalle ? "Metalle" : ""].filter(Boolean).join(" + ") : '<span class="rv-miss">Umfang fehlt</span>');
     if (m.vorort && r.vorort && r.vorort.on) extra.push("Vor-Ort: " + VORORT.map(([key, l]) => `${l} ${esc(r.vorort[key] || "ohne")}`).join(", "));
     if (r.bemerkung) extra.push("Bemerkung: " + esc(r.bemerkung));
-    return `<div class="ccard rv ${miss.size ? "rv-open" : ""}" data-go="${i}"><div class="rv-h"><span class="pn">${esc(r.probennr || "—")}</span> ${esc(r.stelle || "(ohne Bezeichnung)")} <span class="rv-st">${miss.size ? "⚠️" : "✅"}</span></div>
+    return `<div class="ccard rv ${miss.size ? "rv-open" : ""}" data-go="${i}"><div class="rv-h"><span class="pn">${esc(r.probennr || "—")}</span> ${esc(fullStelle(r) || "(ohne Bezeichnung)")} <span class="rv-st">${miss.size ? "⚠️" : "✅"}</span></div>
       <div class="rv-vals">${cells}${chips}</div>${extra.length ? `<div class="rv-x">${extra.join("<br>")}</div>` : ""}</div>`;
   }).join("");
   return h;
@@ -1751,7 +1792,7 @@ function renderMList() {
       h += `<div class="msec">Entnahmestellen <small>${nDone} von ${state.rows.length} fertig · antippen zum Bearbeiten</small></div>` + state.rows.map((r, i) => {
         const e = rowIssues(r).filter(x => x.lvl === "err").length;
         const vals = M().meas.filter(([f]) => f !== "uhrzeit" && r[f]).map(([f]) => r[f]).join(" / ");
-        return `<button class="mitem" data-mgo="${i}"><span class="ln">${esc(r.probennr || i + 1)}</span><span class="lt">${vbTag(r)}${esc(r.stelle || "(ohne Bezeichnung)")}
+        return `<button class="mitem" data-mgo="${i}"><span class="ln">${esc(r.probennr || i + 1)}</span><span class="lt">${vbTag(r)}${esc(fullStelle(r) || "(ohne Bezeichnung)")}
           <small>${r.uhrzeit ? esc(r.uhrzeit) + " Uhr · " : ""}${vals ? esc(vals) + " · " : ""}${e ? `<span style="color:var(--err)">${e} offen</span>` : `<span style="color:var(--ok)">vollständig</span>`}</small></span><span>${e ? "⚠️" : "✅"}</span><span class="go">›</span></button>`;
       }).join("");
     }
@@ -1810,7 +1851,10 @@ function renderCap(dir) {
   let h = `<div class="ccard ${dir ? "slide-" + dir : ""}">
     <div class="chd"><button class="pn" data-act="num" title="Probennummer / Position ändern">${esc(r.probennr || "—")}</button>${r.ref && r.ref.nr ? `<span class="vbig" title="Nummer im Vorbericht">Vorbericht Nr. ${esc(r.ref.nr)}</span>` : `<span class="muted small">${m.doc}</span>`}
       <span class="st ${done ? "done" : "open"}">${done ? "✓ vollständig" : `${miss.size} offen`}</span></div>
-    <textarea class="in cst ${miss.has("stelle") ? "missing" : ""}" data-f="stelle" rows="1" placeholder="Gebäude, Stockwerk, Wohnung, Zimmer, Entnahmestelle …">${capVal(r.stelle)}</textarea>
+    <span class="flab" style="margin-top:2px">Ort</span>
+    <textarea class="in cst cort ${miss.has("stelle") ? "missing" : ""}" data-f="ort" rows="1" placeholder="Haus, Stockwerk, Wohnung, Name">${capVal(r.ort)}</textarea>
+    <span class="flab">Entnahmestelle</span>
+    <textarea class="in cst ${miss.has("stelle") ? "missing" : ""}" data-f="stelle" rows="1" placeholder="Raum, Armatur – z. B. Bad, WB, EH">${capVal(r.stelle)}</textarea>
     ${capRefHtml(r)}
   </div><div class="ccard"><div class="fgrid">`;
   for (const [k] of m.meas) {
@@ -1818,7 +1862,7 @@ function renderCap(dir) {
     h += `<div class="fld"><div class="fl">${f.label}${k === "uhrzeit" ? `<button class="now" data-act="now">⏱ jetzt</button>` : ""}</div>
       <input class="in bigin ${f.temp ? "temp" : ""} ${tempAlert(r, k) ? "alert" : ""} ${miss.has(k) ? "missing" : ""}" data-f="${k}" value="${capVal(r[k])}" inputmode="${f.mode}" placeholder="${f.ph}" autocomplete="off" enterkeyhint="next"></div>`;
   }
-  h += `</div>`;
+  h += `</div><div id="plausBox"></div>`;
   for (const key of m.chips) h += `<div class="cgrp ${miss.has(key) ? "missing" : ""}"><span class="gl">${{ wasserart: "Wasserart", zweck: "Zweck", desinf: "Desinfektion" }[key]}</span>
     <div class="bch ${key === "wasserart" ? "ww" : ""}" data-key="${key}">${CHECK[key].map(v => `<button type="button" data-v="${v}" class="${r[key] === v ? "on" : ""}">${v}${CHIP_HINT[key][v] ? `<small>${CHIP_HINT[key][v]}</small>` : ""}</button>`).join("")}</div></div>`;
   if (m.umfang) h += `<div class="cgrp ${miss.has("umfang") ? "missing" : ""}"><span class="gl">Analysenumfang</span>
@@ -1830,15 +1874,22 @@ function renderCap(dir) {
       ${vo ? `<div class="vogrid">${VORORT.map(([k, l]) => `<span>${l}</span>${voSelect(k, r.vorort[k] || "ohne").replace('class="sel"', 'class="in"')}`).join("")}</div>` : ""}</div>`;
   }
   h += `<div class="cgrp"><span class="gl">Bemerkung</span><input class="in cbem" data-f="bemerkung" value="${capVal(r.bemerkung)}" placeholder="optional" enterkeyhint="done"></div></div>
-    <div class="cmini"><button class="btn danger" data-act="del">🗑 Stelle löschen</button><button class="btn" data-act="dup">⧉ duplizieren</button></div>`;
+    <div class="cmini"><button class="btn danger" data-act="del">🗑 Stelle löschen</button><button class="btn" data-act="dup">⧉ gleicher Ort …</button></div>`;
   $("#capInner").innerHTML = h;
-  const ta = $("#capInner textarea.cst"); if (ta) capAutosize(ta);
+  $$("#capInner textarea.cst").forEach(capAutosize);
+  renderPlaus();
   $("#capPrev").disabled = capIdx === 0;
   const last = capIdx === n - 1;
   $("#capNext").textContent = last ? "Abschluss ✓" : "Weiter ›";
   if (dir) $("#capBody").scrollTop = 0;
 }
 function capAutosize(t) { t.style.height = "auto"; t.style.height = Math.max(50, t.scrollHeight + 2) + "px"; }
+function renderPlaus() {
+  const r = state.rows[capIdx], box = $("#plausBox"); if (!r || !box) return;
+  const pc = plausCheck(r);
+  box.innerHTML = pc ? `<div class="plausbox"><span>⚠️ ${plausText(pc)}</span><span class="pb"><button class="btn primary" data-act="plausfix">auf ${pc.to} ändern</button><button class="btn" data-act="plausok">Wert stimmt</button></span></div>` : "";
+  $$('#capInner [data-f="temp"],#capInner [data-f="konst"]').forEach(el => el.classList.toggle("plaus", !!pc && pc.key === el.dataset.f));
+}
 function capRefreshStatus() {
   // nur Kopf/Status neu zeichnen, ohne Eingabefelder zu ersetzen (Tastatur bleibt offen)
   const r = state.rows[capIdx]; if (!r) return;
@@ -1876,7 +1927,7 @@ capBody.addEventListener("change", e => {
     if (v !== e.target.value) { e.target.value = v; r[f] = v; save(); }
     e.target.classList.toggle("alert", tempAlert(r, f));
   }
-  capRefreshStatus();
+  capRefreshStatus(); renderPlaus();
 });
 capBody.addEventListener("keydown", e => {
   if (e.key !== "Enter" || e.target.tagName === "TEXTAREA" || !e.target.dataset.f) return;
@@ -1892,7 +1943,7 @@ capBody.addEventListener("click", async e => {
     chip.parentElement.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === r[key]));
     if (navigator.vibrate) navigator.vibrate(8);
     save();
-    if (key === "wasserart") $$('#capInner [data-f="temp"],#capInner [data-f="konst"]').forEach(el => el.classList.toggle("alert", tempAlert(r, el.dataset.f)));
+    if (key === "wasserart") { $$('#capInner [data-f="temp"],#capInner [data-f="konst"]').forEach(el => el.classList.toggle("alert", tempAlert(r, el.dataset.f))); renderPlaus(); }
     capRefreshStatus(); return;
   }
   const tog = e.target.closest("[data-t]");
@@ -1918,9 +1969,25 @@ capBody.addEventListener("click", async e => {
     return;
   }
   if (act.dataset.act === "now") { r.uhrzeit = nowHM(); save(); const u = $('#capInner [data-f="uhrzeit"]'); u.value = r.uhrzeit; capRefreshStatus(); }
-  else if (act.dataset.act === "dup") { const c = newRow({ ...JSON.parse(JSON.stringify(r)), id: "r" + (uid++), numAuto: true, uhrzeit: "", temp: "", konst: "", ph: "", lf: "" }); state.rows.splice(capIdx + 1, 0, c); assignNumbers(false); save(); capGo(capIdx + 1, "l"); toast("Stelle dupliziert – Messwerte leer"); }
+  else if (act.dataset.act === "plausfix") {
+    const pc = plausCheck(r); if (!pc) return; r.wasserart = pc.to; save(); renderCap(); toast(`Wasserart auf ${pc.to} geändert`, "ok");
+  }
+  else if (act.dataset.act === "plausok") { const pc = plausCheck(r); if (pc) { r.plausOk = pc.tag; save(); } renderPlaus(); capRefreshStatus(); }
+  else if (act.dataset.act === "dup") {
+    const base = String(r.stelle || "").replace(/\s*\((KW|WW|MW)\)\s*$/i, "").trim();
+    const twin = r.wasserart === "WW" ? ["KW"] : r.wasserart === "KW" ? ["WW"] : ["KW", "WW"];
+    const v = await modal("Nächste Stelle am gleichen Ort", `<p class="muted small" style="margin-bottom:8px">Ort: <b>${esc(r.ort || "–")}</b></p>`,
+      [{ label: "Abbrechen", value: null }, ...twin.map(w => ({ label: `Gleiche Stelle als ${w}`, value: "twin:" + w })), { label: "Weitere Entnahmestelle", value: "other", cls: "primary" }]);
+    if (!v) return;
+    const c = newRow({ ort: r.ort, stelle: "", wasserart: r.wasserart, zweck: r.zweck, desinf: r.desinf, mibi: r.mibi, metalle: r.metalle, mibiExtra: r.mibiExtra,
+      vorort: r.vorort ? JSON.parse(JSON.stringify(r.vorort)) : null });
+    if (v.startsWith("twin:")) { const w = v.slice(5); c.wasserart = w; c.stelle = base ? `${base} (${w})` : `(${w})`; }
+    state.rows.splice(capIdx + 1, 0, c); assignNumbers(false); save(); capGo(capIdx + 1, "l");
+    if (v === "other") { const ta = $('#capInner textarea[data-f="stelle"]'); ta && ta.focus(); toast("Gleicher Ort – Entnahmestelle eintragen"); }
+    else toast(`${c.probennr || "Neue Stelle"}: ${c.stelle}`, "ok");
+  }
   else if (act.dataset.act === "del") {
-    if (!(await modal("Stelle löschen?", `<p><b>${esc(r.probennr || "")}</b> ${esc(r.stelle || "(ohne Bezeichnung)")}</p>`, [{ label: "Abbrechen", value: false }, { label: "Löschen", value: true, cls: "primary" }]))) return;
+    if (!(await modal("Stelle löschen?", `<p><b>${esc(r.probennr || "")}</b> ${esc(fullStelle(r) || "(ohne Bezeichnung)")}</p>`, [{ label: "Abbrechen", value: false }, { label: "Löschen", value: true, cls: "primary" }]))) return;
     state.rows.splice(capIdx, 1); assignNumbers(false); save();
     if (!state.rows.length) { history.back(); return; }
     capGo(Math.min(capIdx, state.rows.length - 1));
@@ -1965,7 +2032,7 @@ function findRows(q) {
     if (!toks.length) return { r, i, score: 1 };
     const vb = String(r.ref?.nr || "").replace(/\D/g, "");
     if (num && vb === num) return { r, i, score: 100 };
-    const hay = fold(`${r.stelle} ${r.ref?.nr || ""} ${r.probennr} ${r.bemerkung}`);
+    const hay = fold(`${fullStelle(r)} ${r.ref?.nr || ""} ${r.probennr} ${r.bemerkung}`);
     if (!toks.every(t => hay.includes(t))) return null;
     return { r, i, score: 10 + (hay.startsWith(toks[0]) ? 2 : 0) };
   }).filter(Boolean).sort((a, b) => b.score - a.score || (sampled(a.r) - sampled(b.r)) || a.i - b.i);
@@ -1983,7 +2050,7 @@ function renderFindResults() {
   $("#fres").innerHTML = list.length ? list.slice(0, 60).map(({ r, i }) => {
     const done = sampled(r);
     return `<div class="fres ${done ? "done" : ""}" data-pick="${i}"><span class="ln" style="font-family:Outfit;font-weight:700;color:#0f766e;min-width:40px">${esc(r.probennr || i + 1)}</span>
-      <span class="lt">${vbTag(r)}${hl(r.stelle, q)}<small>${done ? "✅ schon beprobt" + (r.uhrzeit ? " · " + esc(r.uhrzeit) + " Uhr" : "") : "noch offen"}</small></span><span style="font-size:20px;color:var(--muted)">›</span></div>`;
+      <span class="lt">${vbTag(r)}${hl(fullStelle(r), q)}<small>${done ? "✅ schon beprobt" + (r.uhrzeit ? " · " + esc(r.uhrzeit) + " Uhr" : "") : "noch offen"}</small></span><span style="font-size:20px;color:var(--muted)">›</span></div>`;
   }).join("") : `<p class="muted" style="text-align:center;margin-top:20px">Nichts gefunden.</p>`;
 }
 async function pickNext(i) {
@@ -2014,7 +2081,7 @@ function renderSheet() {
       const e = rowIssues(r).filter(x => x.lvl === "err").length;
       const vals = M().meas.filter(([k]) => k !== "uhrzeit" && r[k]).map(([k]) => r[k]).join(" / ");
       return `<div class="litem ${i === capIdx ? "cur" : ""}" data-go="${i}"><span class="ln">${esc(r.probennr || i + 1)}</span>
-        <span class="lt">${vbTag(r)}${esc(r.stelle || "(ohne Bezeichnung)")}<small>${r.uhrzeit ? esc(r.uhrzeit) + " Uhr · " : ""}${vals ? esc(vals) + " · " : ""}${e ? `<span style="color:var(--err)">${e} offen</span>` : `<span style="color:var(--ok)">vollständig</span>`}</small></span>
+        <span class="lt">${vbTag(r)}${esc(fullStelle(r) || "(ohne Bezeichnung)")}<small>${r.uhrzeit ? esc(r.uhrzeit) + " Uhr · " : ""}${vals ? esc(vals) + " · " : ""}${e ? `<span style="color:var(--err)">${e} offen</span>` : `<span style="color:var(--ok)">vollständig</span>`}</small></span>
         <span class="ls">${e ? "⚠️" : "✅"}</span>
         <span class="mv"><button data-mv="-1" data-i="${i}" ${i === 0 ? "disabled" : ""}>↑</button><button data-mv="1" data-i="${i}" ${i === n - 1 ? "disabled" : ""}>↓</button></span></div>`;
     }).join("") + `<div class="sbtns"><button class="btn" id="shAdd">＋ Stelle am Ende</button><button class="btn primary" id="shDone">Abschluss ✓</button></div>`;
