@@ -465,7 +465,7 @@ footer a{color:#0f766e;text-decoration:none}
 
 <script>
 "use strict";
-const APP = { name: "Probenahmeprotokoll-Generator", version: "2.2.0", mail: "cryptopower@outlook.de" };
+const APP = { name: "Probenahmeprotokoll-Generator", version: "2.2.1", mail: "cryptopower@outlook.de" };
 const LS_KEY = "fb030gen.state.v1", LS_SET = "fb030gen.settings.v1";
 const LS_WS = mode => "fb030gen.ws." + mode;   // eigener Arbeitsbereich je Formblatt (Legionellen / Mibi-Chemie)
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -2081,6 +2081,9 @@ $("#mList").addEventListener("click", e => {
   if (b.dataset.mgo === "kopf") { openCapture(undefined, true); sheetReturnMain = true; openSheet("kopf"); } else openCapture(+b.dataset.mgo);
 });
 $("#mSave").addEventListener("click", () => { if (!state.rows.length) return toast("Noch nichts zu speichern.", "warn"); exportJson(); });
+
+// Android: ohne accept zeigt Chrome erst „Kamera / Dateien“ – mit Dateityp geht die Dateiauswahl direkt auf
+if (/Android/i.test(navigator.userAgent)) $("#fileJson").setAttribute("accept", ".json,application/json,text/plain,application/octet-stream");
 
 // ---------------------------------------------------------------- Formblätter neben dem Tool (z. B. GitHub Pages)
 const TPL_FILES = { fb030: "FB_030_Probenahmeprotokoll_Legionellen_V3.docx", fb031: "FB_031_Probenahmeprotokoll_Mibi-Chemie_V5.docx" };
