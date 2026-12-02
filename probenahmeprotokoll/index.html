@@ -465,7 +465,7 @@ footer a{color:#0f766e;text-decoration:none}
 
 <script>
 "use strict";
-const APP = { name: "Probenahmeprotokoll-Generator", version: "2.2.1", mail: "cryptopower@outlook.de" };
+const APP = { name: "Probenahmeprotokoll-Generator", version: "1.5.0", mail: "cryptopower@outlook.de" };
 const LS_KEY = "fb030gen.state.v1", LS_SET = "fb030gen.settings.v1";
 const LS_WS = mode => "fb030gen.ws." + mode;   // eigener Arbeitsbereich je Formblatt (Legionellen / Mibi-Chemie)
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -1656,7 +1656,7 @@ async function generateDocx(check) {
   if (!window.JSZip) { toast("Word-Bibliothek konnte nicht geladen werden (Internet?).", "err"); return; }
   if (check) {
     const errs = groupIssues(allIssues().filter(x => x.lvl === "err"));
-    if (errs.length && !(await modal("Noch nicht vollständig", `<p>Es fehlen noch Angaben:</p><ul class="small">${errs.slice(0, 10).map(x => `<li><b>${esc(x.where)}</b>: ${esc(x.txts.join(", "))}</li>`).join("")}${errs.length > 10 ? `<li>… und ${errs.length - 10} weitere Stellen</li>` : ""}</ul><p>Trotzdem erzeugen?</p>`,
+    if (errs.length && !(await modal("Noch nicht vollständig", `<p>Es fehlen noch Angaben:</p><ul class="small">${errs.slice(0, 10).map(x => `<li><b>${esc(x.where)}</b> – fehlt noch: ${esc(x.txts.join(", "))}</li>`).join("")}${errs.length > 10 ? `<li>… und ${errs.length - 10} weitere Stellen</li>` : ""}</ul><p>Trotzdem erzeugen?</p>`,
       [{ label: "Zurück", value: false }, { label: "Trotzdem erzeugen", value: true, cls: "primary" }]))) return;
   }
   const btn = $("#genBtn"); btn.disabled = true; btn.textContent = "Erzeuge …";
@@ -1671,18 +1671,18 @@ async function generateDocx(check) {
 // ---------------------------------------------------------------- Prüfung: vergessene Kreuze & Werte
 function rowIssues(r) {
   const m = state.mode, out = [], need = (bad, key, txt, lvl = "err") => { if (bad) out.push({ key, txt, lvl }); };
-  need(!String(r.stelle || "").trim(), "stelle", "Bezeichnung der Stelle");
+  need(!String(r.stelle || "").trim(), "stelle", "Bezeichnung");
   need(!String(r.probennr || "").trim(), "probennr", "Probennummer");
-  if (m === "fb030") need(!r.wasserart, "wasserart", "Kreuz Wasserart (KW/WW/MW)");
-  need(!r.zweck, "zweck", "Kreuz Zweck (A/B/C)");
-  need(!r.desinf, "desinf", "Kreuz Desinfektion (T/C/O)");
+  if (m === "fb030") need(!r.wasserart, "wasserart", "Wasserart");
+  need(!r.zweck, "zweck", "Zweck");
+  need(!r.desinf, "desinf", "Desinfektion");
   need(!String(r.uhrzeit || "").trim(), "uhrzeit", "Uhrzeit");
   need(!String(r.temp || "").trim(), "temp", "Temperatur");
-  if (m === "fb030") need(!String(r.konst || "").trim(), "konst", "konstante Temperatur");
+  if (m === "fb030") need(!String(r.konst || "").trim(), "konst", "konst. Temperatur");
   if (m === "fb031") {
-    need(!r.mibi && !r.metalle, "umfang", "Analysenumfang (Mibi/Metalle)");
-    need(!String(r.ph || "").trim(), "ph", "pH-Wert", "warn");
-    need(!String(r.lf || "").trim(), "lf", "Leitfähigkeit", "warn");
+    need(!r.mibi && !r.metalle, "umfang", "Analysenumfang");
+    need(!String(r.ph || "").trim(), "ph", "pH-Wert noch offen", "warn");
+    need(!String(r.lf || "").trim(), "lf", "Leitfähigkeit noch offen", "warn");
   }
   if (tempAlert(r, "temp") || tempAlert(r, "konst")) out.push({ key: "alert", txt: r.wasserart === "KW" ? "Kaltwasser über 25 °C" : "Warmwasser unter 55 °C", lvl: "warn" });
   return out;
@@ -1691,10 +1691,10 @@ function kopfIssues() {
   const k = state.kopf, out = [], need = (bad, txt, lvl = "err") => { if (bad) out.push({ txt, lvl }); };
   need(!k.probenehmer, "Probenehmer");
   need(!k.datum, "Probenahmedatum");
-  need(!k.grund, "Kreuz Untersuchungsgrund");
-  need(/:$/.test(k.grund || "") && !String(k.grundText || "").trim(), "Text bei „sonstige“");
-  need(!k.uebergabe, "Kreuz Übergabe an das Labor");
-  need(!String(k.auftragsnr || "").trim(), "Auftragsnummer (für Dateinamen)", "warn");
+  need(!k.grund, "Untersuchungsgrund");
+  need(/:$/.test(k.grund || "") && !String(k.grundText || "").trim(), "Text zu „sonstige“");
+  need(!k.uebergabe, "Übergabe an das Labor");
+  need(!String(k.auftragsnr || "").trim(), "Auftragsnummer noch offen (für den Dateinamen)", "warn");
   return out;
 }
 function groupIssues(list) {
@@ -1716,8 +1716,8 @@ function reviewHtml() {
     <div class="ccard rv" data-go="-1"><div class="rv-h">Kopf <span class="muted small">antippen zum Bearbeiten</span></div><div class="rv-grid">
       ${kv("Auftraggeber", k.auftraggeber)}${kv("Betreiber", k.betreiber)}${kv("Objekt", k.objekt)}${kv("Gebäudeart", k.gebaeude)}
       ${kv("Auftragsnr.", k.auftragsnr)}${kv("Probenehmer", k.probenehmer, "Probenehmer")}${kv("Datum", dat, "Probenahmedatum")}
-      ${kv("Unters.-Grund", (k.grund || "") + (/:$/.test(k.grund || "") && k.grundText ? " " + k.grundText : ""), "Kreuz Untersuchungsgrund")}
-      ${kv("Übergabe", k.uebergabe, "Kreuz Übergabe an das Labor")}</div></div>`;
+      ${kv("Unters.-Grund", (k.grund || "") + (/:$/.test(k.grund || "") && k.grundText ? " " + k.grundText : ""), "Untersuchungsgrund")}
+      ${kv("Übergabe", k.uebergabe, "Übergabe an das Labor")}</div></div>`;
   const label = { uhrzeit: "Uhrzeit", ablauf: "Ablauf", temp: "Temp.", konst: "konst.", ph: "pH", lf: "LF" };
   h += state.rows.map((r, i) => {
     const miss = new Set(rowIssues(r).filter(x => x.lvl === "err").map(x => x.key));
@@ -1745,7 +1745,7 @@ function renderMList() {
     const dat = k.datum ? k.datum.split("-").reverse().join(".") : "";
     let h = `<div class="msec">Kopfdaten</div>
       <button class="mitem" data-mgo="kopf"><span class="lt">${esc(k.probenehmer || "Probenehmer fehlt")}${dat ? " · " + esc(dat) : ""}${k.auftragsnr ? " · " + esc(k.auftragsnr) : ""}
-        <small>${ki.length ? `<span style="color:var(--err)">fehlt: ${esc(ki.map(x => x.txt.replace(/^Kreuz /, "")).join(", "))}</span>` : `<span style="color:var(--ok)">vollständig</span>`}</small></span><span>${ki.length ? "⚠️" : "✅"}</span><span class="go">›</span></button>`;
+        <small>${ki.length ? `<span style="color:var(--err)">fehlt noch: ${esc(ki.map(x => x.txt).join(", "))}</span>` : `<span style="color:var(--ok)">vollständig</span>`}</small></span><span>${ki.length ? "⚠️" : "✅"}</span><span class="go">›</span></button>`;
     if (state.rows.length) {
       const nDone = state.rows.filter(x => !rowIssues(x).some(y => y.lvl === "err")).length;
       h += `<div class="msec">Entnahmestellen <small>${nDone} von ${state.rows.length} fertig · antippen zum Bearbeiten</small></div>` + state.rows.map((r, i) => {
@@ -2048,9 +2048,9 @@ function renderSheet() {
   } else if (capSheet === "done") {
     const iss = allIssues(), errs = iss.filter(x => x.lvl === "err"), warns = iss.filter(x => x.lvl === "warn");
     $("#sheetTitle").textContent = "Prüfen & speichern"; $("#sheetSub").textContent = `${M().label} · ${n} Stellen · ${M().doc}`;
-    const item = x => `<div class="issue ${x.lvl}" data-go="${x.idx}"><span>${x.lvl === "err" ? "⛔" : "⚠️"}</span><span><b>${esc(x.where)}</b> · ${esc(x.txts.join(", "))}</span></div>`;
+    const item = x => `<div class="issue ${x.lvl}" data-go="${x.idx}"><span>${x.lvl === "err" ? "⛔" : "⚠️"}</span><span><b>${esc(x.where)}</b> · ${x.lvl === "err" ? "fehlt noch: " : ""}${esc(x.txts.join(", "))}</span></div>`;
     const ge = groupIssues(errs), gw = groupIssues(warns);
-    body.innerHTML = (errs.length ? `<div class="sec">Fehlt noch – ${ge.length} ${ge.length === 1 ? "Eintrag" : "Einträge"} (antippen)</div>${ge.map(item).join("")}` : `<div class="okbox">✓ Alle Kreuze und Werte vollständig</div>`)
+    body.innerHTML = (errs.length ? `<div class="sec">Noch offen – ${ge.length} ${ge.length === 1 ? "Eintrag" : "Einträge"} (antippen)</div>${ge.map(item).join("")}` : `<div class="okbox">✓ Alle Kreuze und Werte vollständig</div>`)
       + (warns.length ? `<div class="sec">Hinweise</div>${gw.map(item).join("")}` : "")
       + reviewHtml()
       + (unsaved() ? `<div class="unsaved">● Änderungen sind auf dem Handy gesichert, aber noch nicht als Datei gespeichert.</div>` : "")
