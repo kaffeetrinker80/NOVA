@@ -21,7 +21,7 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Probenahmeplan Generator v1.5.0</title>
+<title>Probenahmeplan Generator v1.5.1</title>
 <style>
 :root{--blue:#075985;--blue2:#0c4a6e;--pale:#f0f9ff;--line:#cbd5e1;--text:#1e293b;--muted:#64748b;--bg:#f8fafc;--danger:#b91c1c;--dangerbg:#fef2f2;--warn:#92400e;--warnbg:#fffbeb;--ok:#166534;--okbg:#f0fdf4}
 *{box-sizing:border-box} body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text)}
@@ -98,7 +98,7 @@ main{max-width:1450px;margin:0 auto;padding:18px}.grid{display:grid;grid-templat
 </style>
 </head>
 <body>
-<div class="appbar"><div class="appbar-left"><img class="app-logo" src="nova_logo_web.png" alt="NOVA"><div class="header-copy"><span class="brand-title">Probenahmeplan Generator <span class="version">v1.5.0</span></span><span class="workflow">PDF
+<div class="appbar"><div class="appbar-left"><img class="app-logo" src="nova_logo_web.png" alt="NOVA"><div class="header-copy"><span class="brand-title">Probenahmeplan Generator <span class="version">v1.5.1</span></span><span class="workflow">PDF
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path>
       </svg>
@@ -306,7 +306,7 @@ function canonicalizeLocation(loc){
     const roomMatch=part.match(/\b(Bad|Küche|Kueche|KüSpü|KueSpü|WC|Dusche|DU|Pausenraum|Teeküche|Teekueche|Waschraum|Umkleide|Sanitärraum|Sanitaerraum)\b/i);
     // Armature / outlet information.
     const armMatch=part.match(/\b(?:WB|SB|Spü|Spue|KüSpü|KueSpü|PH|EV|KH|ZM|EM|EHM|MW|WW|KW|WW-Abgang|KW-Zulauf|Zirkulation-RL|WBA|WBE|Z)\b/i)
-      ||part.match(/\b(?:Waschbecken|Waschb\.?|Mischbatterie|Mischb\.?|Schwenkh\.?|Schwenkhahn|Spüle|Spültisch|Einhebelmischer|Einhebelmisch\.?|Zweigriff\w*|Schlaucharmatur|Brause|Boiler|Entnahmeventil|Zapfhahn|Auslauf|Armatur)\b/i);
+      ||part.match(/\b(?:Waschbecken|Waschb\.?|Mischbatterie|Mischb\.?|Schwenkh\.?|Schwenkhahn|Spüle|Spültisch|Einhebelmischer|Einhebelmisch\.?|Zweigriff\w*|Schlaucharmatur|Brause|Badewanne|Wanne|Füllarmatur|Wannenfüllarmatur|Boiler|Entnahmeventil|Zapfhahn|Auslauf|Armatur)\b/i);
 
     if(roomMatch){
       // If a segment contains room + armature, keep it together as the final technical description.
@@ -510,7 +510,9 @@ function restructureAgrolabLocation(loc){
 }
 function parseAgrolab(text){
  const lines=cleanLines(text), flat=normalize(text.replace(/\n/g,' '));
- let report=(flat.match(/Auftrag\s+(\d+)\s+Legionellenuntersuchung/i)||[])[1]||'';
+ let report=(flat.match(/Auftrag\s+(\d+)\s+Legionellenuntersuchung/i)||[])[1]
+   ||(flat.match(/PRÜFBERICHT\s+(\d{5,})\b/i)||[])[1]
+   ||(flat.match(/Auftrag\s+(\d{5,})\b/i)||[])[1]||'';
  let obj=(flat.match(/Objekt:?\s*(.+?)(?=\s+(?:Sehr geehrte|Analysennr\.|Rechnungsnehmer|Probeneingang))/i)||[])[1]||'';
  let client='';
  // First recipient block after the lab address. Prefer a named administration if present.
@@ -518,7 +520,7 @@ function parseAgrolab(text){
  if(vi>=0)client=lines.slice(vi,vi+3).filter(x=>!/Datum|Kundennr|Prüfbericht/i.test(x)).join(', ');
  if(!client){
    const di=lines.findIndex(x=>/^Datum\b/i.test(x));
-   const lab=lines.findIndex(x=>/Dr\.?Blasy-Dr\.?Busse Moos/i.test(x));
+   const lab=lines.findIndex(x=>/Dr\.?Blasy-Dr\.?Busse Moos|AGROLAB Wasseranalytik GmbH\s*,\s*Moos/i.test(x));
    if(lab>=0){client=lines.slice(lab+1,di>lab?di:lab+5).filter(x=>!/^Kundennr/i.test(x)).slice(0,3).join(', ');}
  }
  let sampler=(flat.match(/Probenehmer\s+(.+?)(?=\s+Probengewinnung|\s+Abweichung)/i)||[])[1]||'';
@@ -529,13 +531,17 @@ function parseAgrolab(text){
    if(!/Legionellen\s*\(berechnet\)/i.test(block))continue;
    const compact=normalize(block.replace(/\n/g,' '));
    let loc='';
-   const stop='(?=\\s+Ersatzentnahmestelle|\\s+Weitergehende|\\s+Orientierende|\\s+Techn\\.\\s*Ma\u00dfnahme|$)';
+   const stop='(?=\\s+Entnahmestellen-ID|\\s+Ersatzentnahmestelle|\\s+KW\\/\\s*WW|\\s+Weitergehende|\\s+Orientierende|\\s+Techn\\.\\s*Ma\u00dfnahme|$)';
    // "Ersatzentnahmestelle" must not be mistaken for the label itself.
    let m=compact.match(new RegExp('(?:^|[^A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df])Entnahmestelle(?!n)\\s+(.+?)'+stop,'i'));
    if(m)loc=normalize(m[1]).replace(/^\.\s*/,'');
    // Replacement sampling points are printed without the label - only the address line starting with ".".
    if(!loc){const m2=compact.match(new RegExp('(?:^|\\s)\\.\\s+(.+?)'+stop,'i'));if(m2)loc=normalize(m2[1]);}
    loc=loc.replace(/\s*Ersatzentnahmestelle.*$/i,'').trim();
+   // Format ab 10/2026 (AGROLAB Wasseranalytik): "Entnahmestelle" = nur Armatur,
+   // Adresse/Geschoss/Nutzer stehen separat unter "Entnahmestellen-ID".
+   const idm=compact.match(/Entnahmestellen-ID\s+(.+?)(?=\s+(?:Ersatzentnahmestelle|KW\/\s*WW|Probenahmeart|Probenbezeichnung)\b|$)/i);
+   if(idm&&normalize(idm[1]))loc=(loc?loc+' . ':'')+normalize(idm[1]);
    loc=restructureAgrolabLocation(loc);
    const isErsatz=/Ersatzentnahmestelle\s*\(1=Ja\)\s*1\b/i.test(compact);
    // Remove the duplicate object prefix only if the remainder is still meaningful.
@@ -543,6 +549,8 @@ function parseAgrolab(text){
    let value='';
    m=compact.match(/Legionellen\s*\(berechnet\)\s+KBE\s*\/?\s*100\s*ml\s+([<>]?\s*\d{1,3}(?:[.,]\d{3})*(?:,\d+)?)\s+100/i);
    if(m)value=normalize(m[1]);
+   // Neues Format: Maßnahmewert "<100", Fußnote "3)" direkt am Wert (z. B. "<23)" = "<2"), Werte ohne Tausenderpunkt.
+   if(!value){m=compact.match(/Legionellen\s*\(berechnet\)\s+KBE\s*\/?\s*100\s*ml\s+([<>]?\s*\d+(?:[.,]\d+)?)(?:\d\))?\s+<\s*100\b/i);if(m)value=normalize(m[1]);}
    if(!value){m=compact.match(/Legionellen\s*\(berechnet\).*?([<>]?\s*\d{1,3}(?:[.,]\d{3})*(?:,\d+)?)\s+100\s+(?:keine|mittlere|hohe|extrem)/i);if(m)value=normalize(m[1]);}
    let water='';
    const wm=compact.match(/KW\/\s*WW.*?\b(Kaltwasser|Warmwasser)\b/i);if(wm)water=/kalt/i.test(wm[1])?'KW':'WW';else water=inferWaterFromLocation(loc);
@@ -550,20 +558,20 @@ function parseAgrolab(text){
    let tempSample='',tempConstant='';
    const abl=cleanLines(block);
    for(const l of abl){
-     if(!tempConstant){const m=l.match(/max\.?\s*erreichbare\s*Wassertemperatur\D{0,16}(\d+(?:[.,]\d+)?)/i);if(m){tempConstant=m[1];continue;}}
+     if(!tempConstant){const m=l.match(/max\.?\s*erreichbare\D{0,40}?(\d+(?:[.,]\d+)?)/i);if(m){tempConstant=m[1];continue;}}
      if(!tempSample&&!/max\.?\s*erreichbare/i.test(l)){const m=l.match(/Wassertemperatur\s*\(\s*vor\s*Ort\s*\)\D{0,16}(\d+(?:[.,]\d+)?)/i);if(m)tempSample=m[1];}
    }
-   if(!tempConstant){const m=compact.match(/max\.?\s*erreichbare\s*Wassertemperatur\D{0,16}(\d+(?:[.,]\d+)?)/i);if(m)tempConstant=m[1];}
+   if(!tempConstant){const m=compact.match(/max\.?\s*erreichbare\D{0,40}?(\d+(?:[.,]\d+)?)/i);if(m)tempConstant=m[1];}
    if(!tempSample){const m=compact.replace(/max\.?\s*erreichbare\s*Wassertemperatur\D{0,16}\d+(?:[.,]\d+)?/ig,' ').match(/Wassertemperatur\s*\(\s*vor\s*Ort\s*\)\D{0,16}(\d+(?:[.,]\d+)?)/i);if(m)tempSample=m[1];}
    if(loc&&value){const sm=makeSample({location:loc,water,type:'Legio',results:[legioResult(value)],labId,tempSample,tempConstant,tempConstantLabel:'max.'});if(isErsatz)sm.scope=(sm.scope?sm.scope+' \u00b7 ':'')+'Ersatzstelle';samples.push(sm);}
  }
- return {meta:{reportNo:report,sampleDate:firstDate((flat.match(/Probenahme\s+(\d{2}\.\d{2}\.\d{4})/i)||[])[1]||''),client:normalize(client),object:normalize(obj),objectId:'',sampler:normalize(sampler),sourceLab:'Vorbericht anderes Labor: Dr. Blasy - Dr. Busse / AGROLAB'},samples,parser:'Dr. Blasy / AGROLAB'};
+ return {meta:{reportNo:report,sampleDate:firstDate((flat.match(/Probenahme\s+(\d{2}\.\d{2}\.\d{4})/i)||[])[1]||''),client:normalize(client),object:normalize(obj),objectId:'',sampler:normalize(sampler),sourceLab:/AGROLAB\s+Wasseranalytik/i.test(text)?'Vorbericht anderes Labor: AGROLAB Wasseranalytik GmbH':'Vorbericht anderes Labor: Dr. Blasy - Dr. Busse / AGROLAB'},samples,parser:'Dr. Blasy / AGROLAB'};
 }
 
 function detectParser(text){
  if(/Royal-Service GmbH/i.test(text)&&/Prüfbericht-Nr\.?:\s*AVT-/i.test(text))return 'royal';
  if(/GBA Gesellschaft für Bioanalytik|GBA\s*GROUP/i.test(text))return 'gba';
- if(/Dr\.?\s*Blasy\s*-\s*Dr\.?\s*Busse|AGROLAB Labor GmbH/i.test(text))return 'agrolab';
+ if(/Dr\.?\s*Blasy\s*-\s*Dr\.?\s*Busse|AGROLAB\s+(?:Labor|Wasseranalytik)\s+GmbH/i.test(text))return 'agrolab';
  return 'wasserbw';
 }
 function parseReport(text){const p=detectParser(text);if(p==='royal')return parseRoyal(text);if(p==='gba')return parseGBA(text);if(p==='agrolab')return parseAgrolab(text);return parseWasserBW(text);}
