@@ -21,7 +21,7 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Probenahmeplan Generator v1.5.1</title>
+<title>Probenahmeplan Generator v1.5.2</title>
 <style>
 :root{--blue:#075985;--blue2:#0c4a6e;--pale:#f0f9ff;--line:#cbd5e1;--text:#1e293b;--muted:#64748b;--bg:#f8fafc;--danger:#b91c1c;--dangerbg:#fef2f2;--warn:#92400e;--warnbg:#fffbeb;--ok:#166534;--okbg:#f0fdf4}
 *{box-sizing:border-box} body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text)}
@@ -98,7 +98,7 @@ main{max-width:1450px;margin:0 auto;padding:18px}.grid{display:grid;grid-templat
 </style>
 </head>
 <body>
-<div class="appbar"><div class="appbar-left"><img class="app-logo" src="nova_logo_web.png" alt="NOVA"><div class="header-copy"><span class="brand-title">Probenahmeplan Generator <span class="version">v1.5.1</span></span><span class="workflow">PDF
+<div class="appbar"><div class="appbar-left"><img class="app-logo" src="nova_logo_web.png" alt="NOVA"><div class="header-copy"><span class="brand-title">Probenahmeplan Generator <span class="version">v1.5.2</span></span><span class="workflow">PDF
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path>
       </svg>
@@ -523,7 +523,11 @@ function parseAgrolab(text){
    const lab=lines.findIndex(x=>/Dr\.?Blasy-Dr\.?Busse Moos|AGROLAB Wasseranalytik GmbH\s*,\s*Moos/i.test(x));
    if(lab>=0){client=lines.slice(lab+1,di>lab?di:lab+5).filter(x=>!/^Kundennr/i.test(x)).slice(0,3).join(', ');}
  }
- let sampler=(flat.match(/Probenehmer\s+(.+?)(?=\s+Probengewinnung|\s+Abweichung)/i)||[])[1]||'';
+ if(!client){
+   const lab2=lines.findIndex(x=>/^AGROLAB Wasser(?:analytik GmbH)?\.?\s*,?\s*Moos/i.test(x));
+   if(lab2>=0){const out=[];for(let j=lab2+1;j<Math.min(lines.length,lab2+8);j++){const x=lines[j];if(/^(Datum|Kundennr|PRÜFBERICHT|Eching)/i.test(x))continue;if(/^(Auftrag|Sehr geehrte)/i.test(x))break;out.push(x);if(out.length===3)break;}client=out.join(', ');}
+ }
+ let sampler=(flat.match(/Probenehmer\s+(.+?)(?=\s+Kunden-Probenbezeichnung|\s+Probengewinnung|\s+Abweichung)/i)||[])[1]||'';
  const markers=[...text.matchAll(/\[@ANALYNR_START=(\d+)\]/g)],samples=[];
  for(let i=0;i<markers.length;i++){
    const a=markers[i].index,b=i+1<markers.length?markers[i+1].index:text.length,block=text.slice(a,b),labId=markers[i][1];
@@ -540,7 +544,7 @@ function parseAgrolab(text){
    loc=loc.replace(/\s*Ersatzentnahmestelle.*$/i,'').trim();
    // Format ab 10/2026 (AGROLAB Wasseranalytik): "Entnahmestelle" = nur Armatur,
    // Adresse/Geschoss/Nutzer stehen separat unter "Entnahmestellen-ID".
-   const idm=compact.match(/Entnahmestellen-ID\s+(.+?)(?=\s+(?:Ersatzentnahmestelle|KW\/\s*WW|Probenahmeart|Probenbezeichnung)\b|$)/i);
+   const idm=compact.match(/Entnahmestellen-ID\s+(.+?)(?=\s+(?:Ersatzentnahmestelle|KW\/\s*WW|Probenahmeart|Probenbezeichnung|Anmerkungen|Weitergehende|Orientierende|Techn\.|Parameter\s+Einheit|Sensorische)\b|$)/i);
    if(idm&&normalize(idm[1]))loc=(loc?loc+' . ':'')+normalize(idm[1]);
    loc=restructureAgrolabLocation(loc);
    const isErsatz=/Ersatzentnahmestelle\s*\(1=Ja\)\s*1\b/i.test(compact);
@@ -550,7 +554,7 @@ function parseAgrolab(text){
    m=compact.match(/Legionellen\s*\(berechnet\)\s+KBE\s*\/?\s*100\s*ml\s+([<>]?\s*\d{1,3}(?:[.,]\d{3})*(?:,\d+)?)\s+100/i);
    if(m)value=normalize(m[1]);
    // Neues Format: Maßnahmewert "<100", Fußnote "3)" direkt am Wert (z. B. "<23)" = "<2"), Werte ohne Tausenderpunkt.
-   if(!value){m=compact.match(/Legionellen\s*\(berechnet\)\s+KBE\s*\/?\s*100\s*ml\s+([<>]?\s*\d+(?:[.,]\d+)?)(?:\d\))?\s+<\s*100\b/i);if(m)value=normalize(m[1]);}
+   if(!value){m=compact.match(/Legionellen\s*\(berechnet\)\s+KBE\s*\/?\s*100\s*ml\s+([<>]?\s*\d+(?:[.,]\d+)?)(?:\d\))?\s+<?\s*100\b/i);if(m)value=normalize(m[1]);}
    if(!value){m=compact.match(/Legionellen\s*\(berechnet\).*?([<>]?\s*\d{1,3}(?:[.,]\d{3})*(?:,\d+)?)\s+100\s+(?:keine|mittlere|hohe|extrem)/i);if(m)value=normalize(m[1]);}
    let water='';
    const wm=compact.match(/KW\/\s*WW.*?\b(Kaltwasser|Warmwasser)\b/i);if(wm)water=/kalt/i.test(wm[1])?'KW':'WW';else water=inferWaterFromLocation(loc);
