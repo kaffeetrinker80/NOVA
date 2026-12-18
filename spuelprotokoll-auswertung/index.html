@@ -4,8 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Spülprotokoll – Auswertung &amp; Berichte</title>
-<link rel="icon" href="../pruefberichte-scanner/favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="../pruefberichte-scanner/favicon-32x32.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="agtrinkwv_icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#172f4d" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <style>
@@ -48,7 +51,7 @@ header{position:sticky;top:0;z-index:50;background:var(--panel);border-bottom:1p
 #homeZone{display:flex;align-items:center;gap:12px;cursor:pointer;border-radius:10px;padding:2px 6px 2px 0}
 #homeZone:hover h1{color:var(--teal)}
 .logo-mark{height:36px;width:auto;display:block}
-html[data-theme="dark"] .logo-mark{filter:brightness(1.9) saturate(1.15)}
+.brand-sub{color:#FFA400;font-size:11px;font-weight:650;letter-spacing:.2px}
 .title-block{display:flex;flex-direction:column;line-height:1.2}
 h1{font-size:17px;margin:0;font-weight:650;display:flex;align-items:center;gap:8px}
 .badge{background:var(--teal);color:var(--tealFg);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800}
@@ -171,7 +174,7 @@ td.muted{color:var(--muted)}
 .help-def b{color:var(--fg)}.help-def span{color:var(--fg2)}
 .login-overlay{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 30% 20%,#1b2834 0%,#0a1119 65%)}
 .login-card{width:100%;max-width:380px;padding:24px 22px 20px;background:#16212c;color:#e8eef3;border:1px solid #293946;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
-.login-card .login-logo{height:38px;filter:brightness(1.9) saturate(1.15);margin-bottom:10px}
+.login-card .login-logo{width:100%;max-width:300px;height:auto;display:block;margin:0 auto 18px}
 .login-brand{font-size:1.2rem;font-weight:750;margin-bottom:2px}
 .login-sub{font-size:.85rem;color:#91a4b4;margin-bottom:16px}
 .login-field{display:block;margin-bottom:12px}
@@ -212,7 +215,7 @@ footer .heart{color:var(--red)}
   #printHead .ps{font-size:12.5px;color:#444;margin-top:2px}
   #printHead .pf{font-size:11px;color:#444;margin-top:6px}
   #printHead .pm{text-align:right;font-size:10.5px;color:#444;white-space:nowrap}
-  #printHead img{height:34px;margin-bottom:4px}
+  #printHead img{height:46px;margin-bottom:4px}
   .kpis{grid-template-columns:repeat(4,1fr);gap:6px}
   .kpi{padding:6px 9px;box-shadow:none;break-inside:avoid}.kpi b{font-size:17px}.kpi.click.on{background:#fff}
   .view{display:none!important}
@@ -233,9 +236,9 @@ footer .heart{color:var(--red)}
 
 <div id="loginOverlay" class="login-overlay">
   <div class="login-card">
-    <img src="../pruefberichte-scanner/nova_logo_web.png" class="login-logo" alt="NOVA" onerror="this.style.display='none'">
+    <img src="agtrinkwv_logo_dark.svg" class="login-logo" alt="Arbeitsgemeinschaft TrinkwV" onerror="this.style.display='none'">
     <div class="login-brand">Spülprotokoll – Auswertung</div>
-    <div class="login-sub">NOVA Tools · Anmeldung erforderlich</div>
+    <div class="login-sub">Arbeitsgemeinschaft TrinkwV · Anmeldung erforderlich</div>
     <label class="login-field"><span>E-Mail</span>
       <input type="email" id="loginEmail" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false"></label>
     <label class="login-field"><span>Passwort</span>
@@ -250,8 +253,9 @@ footer .heart{color:var(--red)}
 <header>
   <div class="header-inner">
     <div id="homeZone" role="button" tabindex="0" title="Startansicht: alle Filter zurücksetzen">
-      <img src="../pruefberichte-scanner/nova_logo_web.png" class="logo-mark" alt="NOVA" onerror="this.style.display='none'">
+      <img src="agtrinkwv_icon.svg" class="logo-mark" alt="AG TrinkwV" onerror="this.style.display='none'">
       <span class="title-block">
+        <span class="brand-sub">Arbeitsgemeinschaft TrinkwV</span>
         <h1>Spülprotokoll-Auswertung <span class="badge" id="verBadge"></span></h1>
         <span class="sub" id="headerSub">Noch keine Daten geladen</span>
       </span>
@@ -317,7 +321,7 @@ footer .heart{color:var(--red)}
       <div class="ps" id="printSubtitle"></div>
       <div class="pf" id="printFilter"></div>
     </div>
-    <div class="pm"><img src="../pruefberichte-scanner/nova_logo.png" alt="" onerror="this.style.display='none'"><br>NOVA Praxis-Hygiene GmbH<br><span id="printMeta"></span></div>
+    <div class="pm"><img src="agtrinkwv_logo.svg" alt="Arbeitsgemeinschaft TrinkwV" onerror="this.style.display='none'"><br><span id="printMeta"></span></div>
   </div>
 
   <div class="kpis" id="kpis"></div>
@@ -370,7 +374,7 @@ footer .heart{color:var(--red)}
 </div>
 
 <footer>
-  <span>Datenbasis: NOVA Supabase Live-Daten · <span id="sourceInfo">–</span></span>
+  <span>Arbeitsgemeinschaft TrinkwV · Datenbasis: Live-Datenbank · <span id="sourceInfo">–</span></span>
   <span>Spülprotokoll-Auswertung · <span id="footVersion"></span> · Made with Love <span class="heart">&#10084;</span> &copy; · <a id="footFeedback" class="noprint" href="#">Feedback senden</a></span>
 </footer>
 
@@ -397,7 +401,7 @@ footer .heart{color:var(--red)}
     <h3>Kurzanleitung – Spülprotokoll-Auswertung</h3>
     <div class="dialog-body">
       <div class="help-def">
-        <b>Daten</b><span>Nach der Anmeldung werden die aktuellen Spülprotokolle automatisch aus der NOVA-Datenbank geladen. „⟳ Live-Daten laden“ holt jederzeit den neuesten Stand.</span>
+        <b>Daten</b><span>Nach der Anmeldung werden die aktuellen Spülprotokolle automatisch aus der Live-Datenbank geladen. „⟳ Live-Daten laden“ holt jederzeit den neuesten Stand.</span>
         <b>Objekt wählen</b><span>Über die Auswahlliste oder direkt über die Objekt-Chips. Der Filter wirkt sofort – Kennzahlen und Tabelle passen sich an. Ein zweiter Klick auf denselben Chip hebt die Auswahl wieder auf.</span>
         <b>Gebäude / Stift</b><span>Zeigt nur die Gebäude des gewählten Objekts.</span>
         <b>Spüler &amp; Zeitraum</b><span>Wirken auf einzelne Spülungen: Anzahl, Durchschnittstemperaturen und Auffälligkeiten werden nur aus den passenden Spülungen berechnet.</span>
@@ -883,7 +887,7 @@ function renderKpis(objects){
   $$("#kpis [data-flag]").forEach(t => t.onclick = () => toggleFlag(t.dataset.flag));
 }
 function renderHeader(){
-  const src = { supabase: "NOVA Live-Datenbank", json: `${importedFileCount} JSON-Export(e)`, backup: "Datensicherung", cache: "lokaler Zwischenspeicher" }[currentDataSource] || "–";
+  const src = { supabase: "Live-Datenbank", json: `${importedFileCount} JSON-Export(e)`, backup: "Datensicherung", cache: "lokaler Zwischenspeicher" }[currentDataSource] || "–";
   $("#headerSub").textContent = allObjects.length
     ? `${src} · ${de(globalStats.totalRows)} Spülvorgänge · ${de(allObjects.length)} Entnahmestellen${lastExportGlobal ? " · Stand " + formatDateTimeDisplay(lastExportGlobal) : ""}`
     : "Noch keine Daten geladen";
