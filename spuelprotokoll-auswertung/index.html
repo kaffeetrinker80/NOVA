@@ -1,1032 +1,447 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="dark">
 <head>
-  <meta charset="UTF-8">
-  <title>Spülprotokoll – Auswertung & Berichte</title>
-  <style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spülprotokoll – Auswertung &amp; Berichte</title>
+<link rel="icon" href="../pruefberichte-scanner/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../pruefberichte-scanner/favicon-32x32.png">
+<meta name="theme-color" content="#172f4d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<style>
+/* ============ THEME ============ */
 :root{
-  --md-primary:#1e88e5;
-  --md-primary-dark:#1565c0;
-  --md-surface:#ffffff;
-  --md-bg:#f3f6fa;
-  --md-outline:#dfe3ea;
-  --md-text:#1f2937;
-  --md-muted:#6b7280;
-  --md-radius:12px;
-  --md-shadow: 0 2px 10px rgba(0,0,0,0.10);
-  --md-shadow-soft: 0 1px 4px rgba(0,0,0,0.10);
-  --md-focus: 0 0 0 3px rgba(30,136,229,0.18);
+  --bg:#0e1620;--panel:#16212c;--panel2:#1b2834;--panel3:#1c2a36;
+  --line:#293946;--line2:#334657;
+  --fg:#e8eef3;--fg2:#cbd5df;--muted:#91a4b4;
+  --teal:#14b8a6;--tealFg:#04211d;--tealSoft:rgba(20,184,166,.14);
+  --red:#ef4444;--redFg:#fca5a5;--redSoft:rgba(239,68,68,.16);
+  --green:#22c55e;--greenFg:#86efac;--greenSoft:rgba(34,197,94,.14);
+  --amber:#f59e0b;--amberFg:#fcd34d;--amberSoft:rgba(245,158,11,.14);
+  --blue:#60a5fa;--blueFg:#bfdbfe;--blueSoft:rgba(96,165,250,.14);
+  --shadow:0 10px 28px rgba(0,0,0,.22);
+  --rowHover:#192733;
 }
-
-
-    body {
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
-      margin: 16px;
-      background: var(--md-bg);
-      font-size: 0.9rem;
-      color: var(--md-text);
-    }
-
-    h1 {
-      margin-bottom: 0;
-      font-size: 1.5rem;
-    }
-
-    .page-header {
-      padding: 10px 12px;
-      background: linear-gradient(90deg, var(--md-primary), #42a5f5);
-      color: #fff;
-      border-radius: var(--md-radius);
-      box-shadow: var(--md-shadow);
-      margin-bottom: 10px;
-    }
-
-    .subtitle {
-      margin-top: 4px;
-      font-size: 0.9rem;
-      opacity: 0.95;
-    }
-
-    .layout-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .card {
-      background: var(--md-surface);
-      border-radius: var(--md-radius);
-      box-shadow: var(--md-shadow-soft);
-      padding: 12px 14px;
-      border: 1px solid rgba(223,227,234,0.9);
-    }
-
-    .card-header {
-      font-weight: bold;
-      margin-bottom: 6px;
-      font-size: 0.95rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      flex-wrap: wrap;
-      gap: 4px 10px;
-    }
-
-    .card-header span.muted{
-      font-weight: normal;
-      font-size: 0.8rem;
-      color: var(--md-muted);
-      flex: 1 1 260px;
-      white-space: normal;
-    }
-
-    .card-header > span:first-child{
-      flex: 0 0 auto;
-      white-space: normal;
-    }
-
-    .card-header span.muted {
-      font-weight: normal;
-      font-size: 0.8rem;
-      color: var(--md-muted);
-    }
-
-    .section-label {
-      font-weight: bold;
-      font-size: 0.85rem;
-      margin: 4px 0;
-    }
-
-    .controls-row,
-    .filters-row,
-    .report-row,
-    .actions-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 12px;
-      align-items: flex-end;
-      margin-bottom: 6px;
-    }
-
-    .controls-row label,
-    .filters-row label,
-    .report-row label {
-      display: flex;
-      flex-direction: column;
-      font-size: 0.85rem;
-      gap: 3px;
-    }
-
-    /* Make report title/subtitle fields wider so placeholders don't get clipped */
-    .report-row label{
-      flex: 1 1 340px;
-      min-width: 280px;
-    }
-    .report-row button{
-      flex: 0 0 auto;
-    }
-
-
-/* Checkbox lines in filters: align checkbox + text in one row and visually separate items */
-.filters-row label.checkline{
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border: 1px solid var(--md-outline);
-  border-radius: 10px;
-  background: #fafafa;
-  line-height: 1.25;
-  user-select: none;
+html[data-theme="light"]{
+  --bg:#eef2f6;--panel:#ffffff;--panel2:#f4f7fa;--panel3:#eaf0f5;
+  --line:#d5dee6;--line2:#c2ced9;
+  --fg:#14202b;--fg2:#33475a;--muted:#61788c;
+  --teal:#0e9384;--tealFg:#ffffff;--tealSoft:rgba(14,147,132,.12);
+  --red:#dc2626;--redFg:#b91c1c;--redSoft:rgba(220,38,38,.10);
+  --green:#16a34a;--greenFg:#15803d;--greenSoft:rgba(22,163,74,.12);
+  --amber:#d97706;--amberFg:#b45309;--amberSoft:rgba(217,119,6,.13);
+  --blue:#2563eb;--blueFg:#1d4ed8;--blueSoft:rgba(37,99,235,.10);
+  --shadow:0 8px 22px rgba(19,42,64,.10);
+  --rowHover:#f2f7fb;
 }
-.filters-row label.checkline input[type="checkbox"]{
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--md-primary);
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--fg);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.grow{flex:1}
+.sub{color:var(--muted);font-size:12px}
+
+/* ============ HEADER ============ */
+header{position:sticky;top:0;z-index:50;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:0 4px 18px rgba(0,0,0,.14)}
+.header-inner{max-width:1900px;margin:auto;padding:11px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#homeZone{display:flex;align-items:center;gap:12px;cursor:pointer;border-radius:10px;padding:2px 6px 2px 0}
+#homeZone:hover h1{color:var(--teal)}
+.logo-mark{height:36px;width:auto;display:block}
+html[data-theme="dark"] .logo-mark{filter:brightness(1.9) saturate(1.15)}
+.title-block{display:flex;flex-direction:column;line-height:1.2}
+h1{font-size:17px;margin:0;font-weight:650;display:flex;align-items:center;gap:8px}
+.badge{background:var(--teal);color:var(--tealFg);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800}
+.chip-status{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--fg2);background:var(--panel2);max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip-status .dot{width:8px;height:8px;border-radius:50%;background:#64748b;flex:none}
+.chip-status.ok .dot{background:var(--green)}
+.chip-status.busy .dot{background:var(--amber);animation:pulse 1s infinite}
+.chip-status.error{border-color:var(--red);color:var(--redFg)}.chip-status.error .dot{background:var(--red)}
+@keyframes pulse{50%{opacity:.35}}
+.icon-btn{width:34px;height:34px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-weight:700}
+.icon-btn:hover{border-color:var(--teal)}
+
+/* ============ LAYOUT ============ */
+.wrap{max-width:1900px;margin:auto;padding:16px 18px 30px}
+.toolbar,.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:11px}
+.btn,select,input[type=search],input[type=text],input[type=date],textarea{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:8px 12px}
+.btn:hover,select:hover,input:hover{border-color:var(--teal)}
+select:focus,input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--tealSoft)}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:var(--tealFg);font-weight:700}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.small{padding:5px 10px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+html[data-theme="dark"] input[type=date]{color-scheme:dark}
+.filters select{min-width:190px;max-width:320px}
+.filters select.set{border-color:var(--teal);background:var(--tealSoft);font-weight:600}
+.searchbox{position:relative;flex:1 1 300px;min-width:240px}
+.searchbox input{width:100%;padding-left:32px;border-color:var(--teal)}
+.searchbox .s-ico{position:absolute;left:10px;top:50%;transform:translateY(-50%);opacity:.6;font-size:13px}
+
+/* ============ CHIPS ============ */
+.chiprow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.chiprow .lbl{color:var(--muted);font-size:12px;min-width:92px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--fg2);border-radius:999px;padding:6px 14px;font-weight:650;font-size:13px;white-space:nowrap}
+.chip:hover{border-color:var(--teal)}
+.chip.active{background:var(--teal);border-color:var(--teal);color:var(--tealFg)}
+.chip .cnt{opacity:.65;font-weight:500;font-size:11.5px;margin-left:6px}
+.chip.small{padding:4px 12px;font-size:12.5px;font-weight:600}
+.chip.small.active{background:var(--tealSoft);color:var(--fg);border-color:var(--teal)}
+.chip.flag.active{background:var(--redSoft);border-color:var(--red);color:var(--fg)}
+.chip.flag.zero{opacity:.55}
+.period-custom{display:none;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+.period-custom.show{display:inline-flex}
+.period-custom input{padding:4px 8px;font-size:12.5px}
+.active-filters{display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 14px;padding:8px 12px;border:1px solid var(--teal);border-radius:10px;background:var(--tealSoft);font-size:12.5px}
+.active-filters.show{display:flex}
+.active-filters b{color:var(--teal)}
+
+/* ============ KPI ============ */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin:0 0 14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--teal)}
+.kpi.bad::before{background:var(--red)}.kpi.good::before{background:var(--green)}.kpi.info::before{background:var(--blue)}.kpi.warn::before{background:var(--amber)}
+.kpi b{display:block;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.kpi.bad b{color:var(--redFg)}.kpi.good b{color:var(--greenFg)}
+.kpi span{color:var(--muted);font-size:12px;display:block;margin-top:2px}
+.kpi small{display:block;color:var(--fg2);font-size:11px;margin-top:5px}
+.kpi.click{cursor:pointer}.kpi.click:hover{border-color:var(--teal)}
+.kpi.click.on{border-color:var(--red);background:var(--redSoft)}
+.kpi .bar{margin-top:7px;height:5px;border-radius:99px;background:var(--panel3);overflow:hidden}
+.kpi .bar i{display:block;height:100%;background:var(--green)}
+.kpi.warn .bar i,.kpi.bad .bar i{background:var(--amber)}
+
+/* ============ TABS & PANELS ============ */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tab{border:1px solid transparent;border-bottom:0;background:none;color:var(--muted);padding:9px 16px;border-radius:9px 9px 0 0;font-weight:600;margin-bottom:-1px}
+.tab:hover{color:var(--fg)}
+.tab.active{background:var(--panel);border-color:var(--line);color:var(--fg);box-shadow:inset 0 3px 0 var(--teal)}
+.tab .cnt{opacity:.6;font-weight:500;font-size:12px;margin-left:4px}
+.view{display:none}.view.active{display:block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden}
+.panel-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 14px;border-bottom:1px solid var(--line)}
+.panel-head h2{font-size:14px;margin:0}
+.panel-head .hint{margin-left:auto;color:var(--muted);font-size:12px}
+.table-wrap{overflow:auto;max-height:68vh}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{position:sticky;top:0;background:var(--panel2);color:var(--fg2);font-weight:650;white-space:nowrap;z-index:2}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:var(--teal)}
+th.sortable::after{content:" ⇅";opacity:.4;font-size:11px}
+th.sort-asc::after{content:" ▲";opacity:1;color:var(--teal)}
+th.sort-desc::after{content:" ▼";opacity:1;color:var(--teal)}
+tbody tr.object-row:hover td,#overviewTable tbody tr:hover td{background:var(--rowHover)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td.temp{text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
+td.temp.bad{color:var(--redFg);background:var(--redSoft)}
+td.temp.warn{color:var(--amberFg);background:var(--amberSoft)}
+td.temp.ok{color:var(--greenFg)}
+td.muted{color:var(--muted)}
+.tag{display:inline-block;background:var(--blueSoft);color:var(--blueFg);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:650;margin:1px 2px;white-space:nowrap}
+.pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;margin:1px 2px;white-space:nowrap}
+.pill.bad{background:var(--redSoft);color:var(--redFg)}.pill.warn{background:var(--amberSoft);color:var(--amberFg)}.pill.ok{background:var(--greenSoft);color:var(--greenFg)}.pill.info{background:var(--blueSoft);color:var(--blueFg)}
+.link-btn{border:none;background:none;color:var(--teal);font-weight:650;padding:0;text-align:left}
+.link-btn:hover{text-decoration:underline}
+#resultsTable td:nth-child(2),#resultsTable td:nth-child(3),.link-btn{white-space:nowrap}
+.empty{padding:38px 16px;text-align:center;color:var(--muted)}
+.history-toggle{margin-left:6px;padding:1px 7px;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--teal);font-size:11px}
+.history-toggle:hover{border-color:var(--teal)}
+.history-row>td{padding:0!important;background:var(--panel2)!important}
+.history-panel{padding:10px 14px 12px 42px}
+.history-title{font-weight:700;color:var(--fg2);margin-bottom:7px;font-size:12px}
+.history-table{width:100%;border-collapse:collapse;font-size:11.5px;background:var(--panel)}
+.history-table th{position:static;background:var(--panel3)}
+.history-table th,.history-table td{padding:5px 8px;border:1px solid var(--line)}
+.history-flag{display:inline-block;margin:1px 3px 1px 0;padding:1px 7px;border-radius:999px;background:var(--amberSoft);color:var(--amberFg);font-size:10.5px;font-weight:650}
+
+/* ============ DIALOG / BANNER / LOGIN ============ */
+.banner{display:none;margin:0 0 12px;padding:10px 13px;border-radius:9px;border:1px solid var(--line);background:var(--panel)}
+.banner.show{display:block}.banner.ok{border-color:var(--green)}.banner.warn{border-color:var(--amber)}.banner.bad{border-color:var(--red)}
+.dialog-backdrop{position:fixed;inset:0;background:rgba(2,8,15,.66);z-index:100;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(2px)}
+.dialog-backdrop.show{display:flex}
+.dialog{width:min(640px,100%);max-height:88vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 22px 70px rgba(0,0,0,.5)}
+.dialog h3{margin:0;padding:14px 16px;border-bottom:1px solid var(--line);font-size:15px}
+.dialog-body{padding:15px 16px;display:grid;gap:10px}
+.dialog-body label{display:grid;gap:4px;font-size:12.5px;color:var(--fg2)}
+.dialog-body label.check{display:flex;align-items:center;gap:8px}
+.dialog-body input[type=text]{width:100%}
+.dialog-actions{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.help-def{display:grid;grid-template-columns:150px 1fr;gap:7px 12px;font-size:12.5px}
+.help-def b{color:var(--fg)}.help-def span{color:var(--fg2)}
+.login-overlay{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 30% 20%,#1b2834 0%,#0a1119 65%)}
+.login-card{width:100%;max-width:380px;padding:24px 22px 20px;background:#16212c;color:#e8eef3;border:1px solid #293946;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.login-card .login-logo{height:38px;filter:brightness(1.9) saturate(1.15);margin-bottom:10px}
+.login-brand{font-size:1.2rem;font-weight:750;margin-bottom:2px}
+.login-sub{font-size:.85rem;color:#91a4b4;margin-bottom:16px}
+.login-field{display:block;margin-bottom:12px}
+.login-field span{display:block;font-size:.8rem;font-weight:700;color:#cbd5df;margin-bottom:5px}
+.login-field input{width:100%;padding:11px 12px;font-size:1rem;border:1px solid #334657;border-radius:10px;background:#0e1620;color:#e8eef3;outline:none}
+.login-field input:focus{border-color:#14b8a6;box-shadow:0 0 0 3px rgba(20,184,166,.18)}
+.login-pw-wrap{position:relative}.login-pw-wrap input{padding-right:46px}
+.login-pw-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;padding:0;border:none;background:transparent;color:#91a4b4;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.login-pw-toggle:hover{background:#1c2a36}
+.login-pw-toggle svg{width:22px;height:22px;display:block}
+.login-btn{width:100%;padding:12px;font-size:1rem;font-weight:700;border-radius:10px;margin-top:4px;background:#14b8a6;border:1px solid #14b8a6;color:#04211d}
+.login-btn:disabled{opacity:.6;cursor:default}
+.login-error{display:none;margin-top:12px;padding:9px 11px;background:rgba(239,68,68,.14);border:1px solid #ef4444;color:#fca5a5;border-radius:9px;font-size:.82rem}
+.login-error.show{display:block}
+.login-status{margin-top:12px;font-size:.8rem;color:#91a4b4;text-align:center}
+
+footer{max-width:1900px;margin:0 auto;padding:4px 18px 26px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+footer a{color:var(--teal)}
+footer .heart{color:var(--red)}
+#printHead{display:none}
+
+@media(max-width:900px){.hide-mobile{display:none}.filters select{min-width:100%}.chiprow .lbl{min-width:100%}}
+
+/* ============ DRUCK ============ */
+@media print{
+  :root,html[data-theme="dark"],html[data-theme="light"]{
+    --bg:#fff;--panel:#fff;--panel2:#f3f6f9;--panel3:#e9eef3;--line:#cfd8e0;--line2:#b9c5cf;
+    --fg:#111;--fg2:#333;--muted:#555;--teal:#0e9384;--tealSoft:#e6f4f2;
+    --red:#c62828;--redFg:#b71c1c;--redSoft:#fdecec;--amber:#b45309;--amberFg:#92400e;--amberSoft:#fff4e0;
+    --green:#15803d;--greenFg:#166534;--greenSoft:#eaf6ee;--blueSoft:#eaf1fd;--blueFg:#1d4ed8;--shadow:none;
+  }
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  body{font-size:11px}
+  header,.toolbar,.filters,.chiprow,.active-filters,.tabs,.banner,footer .noprint,.noprint,.history-toggle,.history-row,.login-overlay,.dialog-backdrop{display:none!important}
+  .wrap{padding:0;max-width:none}
+  #printHead{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;border-bottom:2px solid #0e9384;padding-bottom:8px;margin-bottom:10px}
+  #printHead .pt{font-size:19px;font-weight:800}
+  #printHead .ps{font-size:12.5px;color:#444;margin-top:2px}
+  #printHead .pf{font-size:11px;color:#444;margin-top:6px}
+  #printHead .pm{text-align:right;font-size:10.5px;color:#444;white-space:nowrap}
+  #printHead img{height:34px;margin-bottom:4px}
+  .kpis{grid-template-columns:repeat(4,1fr);gap:6px}
+  .kpi{padding:6px 9px;box-shadow:none;break-inside:avoid}.kpi b{font-size:17px}.kpi.click.on{background:#fff}
+  .view{display:none!important}
+  body.print-details #view-details,body.print-overview #view-overview{display:block!important}
+  body.print-overview.print-details #view-details{break-before:page}
+  .panel{box-shadow:none;border-radius:6px;overflow:visible}
+  .table-wrap{max-height:none;overflow:visible}
+  table{font-size:9.5px}th,td{padding:3px 5px}
+  thead th{position:static}
+  th.sortable::after{display:none}
+  tr{break-inside:avoid}
+  footer{padding:6px 0 0}
 }
-
-    input[type="file"],
-input[type="text"],
-input[type="date"],
-select {
-  font-size: 0.9rem;
-  padding: 8px 10px;
-  box-sizing: border-box;
-  border-radius: 10px;
-  border: 1px solid var(--md-outline);
-  background: #fff;
-  outline: none;
-  transition: box-shadow .12s ease, border-color .12s ease;
-}
-
-input[type="text"]::placeholder{
-  color: #9aa3af;
-}
-
-input[type="text"]:focus,
-input[type="date"]:focus,
-select:focus{
-  border-color: var(--md-primary);
-  box-shadow: var(--md-focus);
-}
-
-    input[type="text"] {
-      min-width: 200px;
-    }
-
-    button {
-      padding: 6px 10px;
-      font-size: 0.85rem;
-      cursor: pointer;
-      border-radius: 4px;
-      border: 1px solid var(--md-primary);
-      background: var(--md-primary);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.18);
-      color: #fff;
-      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-    }
-
-    button.secondary {
-      border-color: var(--md-outline);
-      background: #f8fafc;
-      color: var(--md-text);
-    }
-
-    button.secondary:hover {
-      background: #eef2f7;
-    }
-
-    button:hover {
-      background: var(--md-primary-dark);
-      border-color: var(--md-primary-dark);
-    }
-
-    .summary {
-      margin: 4px 0;
-      font-size: 0.85rem;
-      color: var(--md-text);
-    }
-
-    .summary-highlight {
-      font-weight: bold;
-      color: #1e88e5;
-    }
-
-    .report-title-display {
-      margin-top: 4px;
-      font-weight: bold;
-      font-size: 1rem;
-    }
-
-    .report-subtitle-display {
-      font-size: 0.85rem;
-      color: var(--md-muted);
-    }
-
-    .chart-container {
-      margin-top: 4px;
-      height: 340px;
-    }
-
-    canvas {
-      max-width: 100%;
-      height: 100% !important;
-    }
-
-
-    .table-tools {
-      display:flex;
-      flex-wrap:wrap;
-      gap:8px 12px;
-      align-items:flex-end;
-      margin-top:6px;
-      margin-bottom:8px;
-    }
-
-    .table-tools label {
-      display:flex;
-      flex-direction:column;
-      gap:3px;
-      font-size:0.85rem;
-      flex:1 1 360px;
-    }
-
-    .table-tools input[type="text"]{
-      min-width:260px;
-    }
-    .table-wrapper {
-      margin-top: 6px;
-      border-radius: 4px;
-      overflow: auto;
-      max-height: 60vh;
-      border: 1px solid var(--md-outline);
-      background: #fff;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.8rem;
-    }
-
-    th, td {
-      border: 1px solid var(--md-outline);
-      padding: 4px 6px;
-      text-align: left;
-      vertical-align: top;
-    }
-
-    thead {
-      background: #e8f4ff;
-      position: sticky;
-      top: 0;
-      z-index: 1;
-    }
-
-    th {
-      white-space: nowrap;
-    }
-
-    th.sortable {
-      cursor: pointer;
-      user-select: none;
-      position: relative;
-      padding-right: 20px;
-    }
-
-    th.sortable:hover {
-      background: #dceeff;
-    }
-
-    th.sortable::after {
-      content: "⇅";
-      position: absolute;
-      right: 6px;
-      top: 50%;
-      transform: translateY(-50%);
-      font-size: 0.72rem;
-      color: #5b6b7c;
-      opacity: 0.75;
-    }
-
-    th.sort-asc::after {
-      content: "▲";
-      opacity: 1;
-    }
-
-    th.sort-desc::after {
-      content: "▼";
-      opacity: 1;
-    }
-
-    .table-tools {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 12px;
-      align-items: flex-end;
-      margin-top: 8px;
-    }
-
-    .table-tools label {
-      display: flex;
-      flex-direction: column;
-      font-size: 0.85rem;
-      gap: 3px;
-    }
-
-    .table-tools input[type="text"] {
-      min-width: 260px;
-    }
-
-    th.col-anlage, td.col-anlage {
-      min-width: 160px;
-    }
-
-    th.col-bereich, td.col-bereich {
-      min-width: 160px;
-    }
-
-    th.col-floor, td.col-floor {
-      min-width: 70px;
-      text-align: center;
-    }
-
-    th.col-roomtype, td.col-roomtype {
-      min-width: 110px;
-    }
-
-    th.col-unit, td.col-unit {
-      min-width: 110px;
-    }
-
-    th.col-temp, td.col-temp {
-      width: 80px;
-      text-align: center;
-    }
-
-    tr:nth-child(even) td {
-      background: #fafafa;
-    }
-
-    .footer {
-      margin-top: 10px;
-      text-align: right;
-      font-size: 0.75rem;
-      color: var(--md-muted);
-    }
-
-    @media (max-width: 800px) {
-      body {
-        margin: 8px;
-      }
-      h1 {
-        font-size: 1.25rem;
-      }
-
-      .card {
-        padding: 8px 9px;
-      }
-
-      .controls-row,
-      .filters-row,
-      .report-row,
-      .actions-row {
-        align-items: flex-start;
-      }
-
-      input[type="text"] {
-        min-width: 140px;
-      }
-    }
-
-    @media print {
-      @page {
-        size: landscape;
-        margin: 10mm;
-      }
-
-      body {
-        margin: 0;
-        background: #fff;
-        font-size: 0.8rem;
-      }
-
-      .page-header {
-        box-shadow: none;
-        border-radius: 0;
-        background: none;
-        color: #000;
-        padding-left: 0;
-        padding-right: 0;
-      }
-
-      .subtitle {
-        color: #444;
-      }
-
-      .card {
-        box-shadow: none;
-        border-radius: 0;
-        border: none;
-        padding: 0;
-        margin-bottom: 6px;
-      }
-
-      .card-header span.muted,
-      .controls-row,
-      .filters-row,
-      .actions-row,
-      #fileInput,
-      #reportTitleInput,
-      #reportSubtitleInput,
-      #saveReportHeadBtn,
-      #backupImportInput {
-        display: none !important;
-      }
-
-      button {
-        display: none !important;
-      }
-
-      .layout-grid {
-        gap: 6px;
-      }
-
-  
-    .table-tools {
-      display:flex;
-      flex-wrap:wrap;
-      gap:8px 12px;
-      align-items:flex-end;
-      margin-top:6px;
-      margin-bottom:8px;
-    }
-
-    .table-tools label {
-      display:flex;
-      flex-direction:column;
-      gap:3px;
-      font-size:0.85rem;
-      flex:1 1 360px;
-    }
-
-    .table-tools input[type="text"]{
-      min-width:260px;
-    }
-    .table-wrapper {
-        max-height: none;
-        overflow: visible;
-      }
-
-      table {
-        font-size: 0.7rem;
-      }
-
-      th, td {
-        padding: 2px 3px;
-      }
-
-      .footer {
-        position: static;
-        margin-top: 4mm;
-        text-align: right;
-      }
-    }
-  
-    .stat-tiles { display:flex; flex-wrap:wrap; gap:10px; margin-top:4px; }
-    .stat-tile { flex:1 1 140px; background:#fff; border:1px solid #dfe3ea; border-radius:12px; padding:12px 16px; text-align:center; box-shadow:0 1px 4px rgba(0,0,0,0.07); transition:box-shadow .15s; }
-    .stat-tile:hover { box-shadow:0 4px 12px rgba(0,0,0,0.10); }
-    .stat-tile .tile-value { font-size:1.75rem; font-weight:800; color:#1e88e5; line-height:1.1; }
-    .stat-tile .tile-value.warn { color:#e53935; }
-    .stat-tile .tile-value.ok   { color:#43a047; }
-    .stat-tile .tile-label { font-size:0.78rem; font-weight:600; color:#374151; margin-top:5px; letter-spacing:0.01em; }
-    .stat-tile .tile-sub   { font-size:0.71rem; color:#6b7280; margin-top:3px; line-height:1.35; }
-    .stat-tile .tile-bar   { margin-top:7px; height:5px; border-radius:99px; background:#e5e7eb; overflow:hidden; }
-    .stat-tile .tile-bar-fill { height:100%; border-radius:99px; background:#1e88e5; transition:width .5s ease; }
-    .stat-tile .tile-bar-fill.ok   { background:#43a047; }
-    .stat-tile .tile-bar-fill.warn { background:#e53935; }
-    .bearbeiter-tag { display:inline-block; background:#e8f1ff; color:#1e3a8a; border-radius:999px; padding:1px 8px; font-size:0.75rem; font-weight:600; margin:1px 2px; white-space:nowrap; }
-    th.col-bearbeiter, td.col-bearbeiter { min-width:100px; }
-
-    .flush-count-cell { white-space: nowrap; text-align: center; }
-    .history-toggle {
-      margin-left: 5px; padding: 1px 6px; min-width: 27px; height: 25px;
-      border-radius: 7px; border: 1px solid #bfdbfe; background: #eff6ff;
-      color: #1565c0; box-shadow: none; font-size: .78rem; line-height: 1;
-      vertical-align: middle;
-    }
-    .history-toggle:hover { background:#dbeafe; border-color:#93c5fd; color:#0f4f9e; }
-    .history-toggle[aria-expanded="true"] { background:#dbeafe; }
-    .history-row > td { padding: 0 !important; background:#f8fbff !important; }
-    .history-panel { padding: 10px 12px 12px 42px; border-top: 1px solid #dbeafe; }
-    .history-title { font-weight: 750; color:#334155; margin-bottom:7px; font-size:.8rem; }
-    .history-table { width:100%; border-collapse:collapse; font-size:.76rem; background:#fff; }
-    .history-table th { position:static; background:#edf5ff; color:#334155; white-space:nowrap; }
-    .history-table th, .history-table td { padding:5px 7px; border:1px solid #dbe5f0; }
-    .history-table td.history-note { min-width:180px; white-space:normal; }
-    .history-flag { display:inline-block; margin:1px 3px 1px 0; padding:1px 6px; border-radius:999px; background:#fff4e5; color:#9a5800; font-size:.7rem; font-weight:650; }
-    .history-empty { color:#94a3b8; }
-
-    @media print {
-      .history-toggle, .history-row { display:none !important; }
-    }
 </style>
-
-  
-  <style id="printV127">
-    @media print {
-      @page {
-        size: landscape;
-        margin: 10mm;
-      }
-
-      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-
-      body {
-        margin: 0 !important;
-        background: #fff !important;
-        font-size: 0.82rem !important;
-      }
-
-      .no-print,
-      button,
-      input,
-      select,
-      textarea,
-      #cardChart,
-      #cardChart *,
-      #cardFilters {
-        display: none !important;
-      }
-
-      .layout-grid {
-        display: block !important;
-        gap: 0 !important;
-      }
-
-      .page-header {
-        box-shadow: none !important;
-        border-radius: 14px !important;
-        background: #eef3fb !important;
-        border: 1px solid #cfd9ea !important;
-        color: #111827 !important;
-        padding: 18px 22px !important;
-        margin: 0 0 10mm 0 !important;
-      }
-
-      .page-header h1 {
-        margin: 0 0 6px 0 !important;
-        font-size: 22pt !important;
-        line-height: 1.15 !important;
-      }
-
-      .print-meta {
-        display: block !important;
-        font-size: 10.5pt !important;
-        color: #5f6b7a !important;
-        margin: 0 0 6px 0 !important;
-      }
-
-      .page-header .subtitle {
-        margin: 0 !important;
-        font-size: 12pt !important;
-        color: #4b5563 !important;
-      }
-
-      .card {
-        box-shadow: none !important;
-        border-radius: 14px !important;
-      }
-
-      #cardImport {
-        display: grid !important;
-        grid-template-columns: 1fr 1fr !important;
-        grid-template-areas:
-          "title subtitle"
-          "summary summary" !important;
-        column-gap: 30px !important;
-        row-gap: 14px !important;
-        background: #f3f4f6 !important;
-        border: 1px solid #d4dbe5 !important;
-        padding: 22px !important;
-        margin: 0 !important;
-        page-break-after: always !important;
-        break-after: page !important;
-        page-break-inside: avoid !important;
-      }
-
-      #cardImport > .card-header,
-      #cardImport > .section-label,
-      #cardImport > .controls-row,
-      #cardImport > .actions-row,
-      #cardImport > .report-row {
-        display: none !important;
-      }
-
-      #reportTitleDisplay,
-      #reportSubtitleDisplay,
-      #summary {
-        display: block !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-        min-height: 0 !important;
-      }
-
-      #reportTitleDisplay {
-        grid-area: title !important;
-        align-self: start !important;
-        justify-self: stretch !important;
-        text-align: left !important;
-        font-size: 20pt !important;
-        font-weight: 800 !important;
-        line-height: 1.2 !important;
-        color: #111827 !important;
-      }
-
-      #reportSubtitleDisplay {
-        grid-area: subtitle !important;
-        align-self: start !important;
-        justify-self: stretch !important;
-        text-align: left !important;
-        font-size: 15pt !important;
-        font-weight: 500 !important;
-        line-height: 1.25 !important;
-        color: #4b5563 !important;
-      }
-
-      #reportTitleDisplay:empty::before,
-      #reportSubtitleDisplay:empty::before {
-        content: "" !important;
-      }
-
-      #summary {
-        grid-area: summary !important;
-        border-top: 1px solid #d4dbe5 !important;
-        padding-top: 14px !important;
-        font-size: 11pt !important;
-        line-height: 1.55 !important;
-        color: #1f2937 !important;
-      }
-
-      #summary .summary-highlight {
-        color: #0f62c9 !important;
-        font-weight: 700 !important;
-      }
-
-      #cardDetails {
-        page-break-before: always !important;
-        break-before: page !important;
-      }
-
-      .table-tools {
-        display: none !important;
-      }
-
-      .table-wrapper {
-        display: block !important;
-        max-height: none !important;
-        overflow: visible !important;
-      }
-
-      table {
-        font-size: 0.7rem !important;
-        page-break-inside: auto !important;
-      }
-
-      tr {
-        page-break-inside: avoid !important;
-        page-break-after: auto !important;
-      }
-
-      th, td {
-        padding: 2px 3px !important;
-      }
-
-      .footer {
-        position: static !important;
-        margin-top: 4mm !important;
-        text-align: right !important;
-      }
-    }
-  </style>
-
-  <style id="cloudAuthStyles">
-    .login-overlay{
-      position:fixed; inset:0; z-index:100000;
-      display:flex; align-items:center; justify-content:center;
-      padding:20px; box-sizing:border-box;
-      background:#1f2327;
-      background-image:radial-gradient(circle at 30% 20%, #2b3138 0%, #1f2327 60%);
-    }
-    .login-card{
-      width:100%; max-width:380px; box-sizing:border-box;
-      padding:22px 20px 20px;
-      background:#fff; border-radius:16px;
-      box-shadow:0 20px 60px rgba(0,0,0,.45);
-    }
-    .login-brand{font-size:1.25rem;font-weight:750;color:#111827;margin-bottom:2px}
-    .login-sub{font-size:.85rem;color:#6b7280;margin-bottom:16px}
-    .login-field{display:block;margin-bottom:12px}
-    .login-field span{display:block;font-size:.8rem;font-weight:700;color:#374151;margin-bottom:5px}
-    .login-field input{
-      width:100%;box-sizing:border-box;padding:11px 12px;font-size:1rem;
-      border:1px solid #cbd5e1;border-radius:10px;background:#fff;outline:none;
-    }
-    .login-field input:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
-    .login-pw-wrap{position:relative}
-    .login-pw-wrap input{padding-right:46px}
-    .login-pw-toggle{
-      position:absolute;right:6px;top:50%;transform:translateY(-50%);
-      width:36px;height:36px;padding:0;border:none;background:transparent;
-      box-shadow:none;color:#64748b;border-radius:8px;
-      display:flex;align-items:center;justify-content:center;
-    }
-    .login-pw-toggle:hover{background:#f1f5f9;border-color:transparent}
-    .login-pw-toggle svg{width:22px;height:22px;display:block}
-    .login-btn{width:100%;box-sizing:border-box;padding:12px;font-size:1rem;font-weight:700;border-radius:10px;margin-top:4px}
-    .login-btn:disabled{opacity:.6;cursor:default}
-    .login-error{
-      display:none;margin-top:12px;padding:9px 11px;background:#fef2f2;
-      border:1px solid #fecaca;color:#b91c1c;border-radius:9px;font-size:.82rem;
-    }
-    .login-error.show{display:block}
-    .login-status{margin-top:12px;font-size:.8rem;color:#6b7280;text-align:center}
-
-    .account-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
-    .account-chip,.cloud-chip{
-      display:inline-flex;align-items:center;gap:7px;padding:5px 11px;
-      background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);
-      border-radius:999px;font-size:.8rem;font-weight:700;color:#fff;max-width:100%;
-    }
-    .account-chip .status-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.20)}
-    .cloud-chip.busy{color:#fff3bf}
-    .cloud-chip.error{color:#ffd1d1}
-    .cloud-chip.ok{color:#c8f7dc}
-    .logout-btn{
-      padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.12);
-      border:1px solid rgba(255,255,255,.28);box-shadow:none;color:#fff;font-size:.8rem;font-weight:700;
-    }
-    .logout-btn:hover{background:rgba(255,255,255,.20);border-color:rgba(255,255,255,.36)}
-
-    .cloud-source-box{
-      margin-bottom:10px;padding:12px;border:1px solid #bfdbfe;border-radius:12px;background:#eff6ff;
-    }
-    .cloud-source-title{font-weight:800;color:#1e3a8a;margin-bottom:4px}
-    .cloud-source-note{font-size:.8rem;color:#4b5563;line-height:1.4;margin-bottom:9px}
-    .cloud-status{font-size:.8rem;color:#6b7280;align-self:center}
-    .cloud-status.ok{color:#15803d;font-weight:700}
-    .cloud-status.error{color:#b91c1c;font-weight:700}
-    .manual-import-details{margin:0 0 10px;border:1px solid var(--md-outline);border-radius:10px;background:#fafafa}
-    .manual-import-details summary{cursor:pointer;padding:9px 11px;font-weight:700;color:#4b5563}
-    .manual-import-inner{padding:0 11px 10px}
-
-    @media print{
-      .login-overlay,.account-bar,.cloud-source-box,.manual-import-details{display:none!important}
-    }
-  </style>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <div id="loginOverlay" class="login-overlay">
-    <div class="login-card">
-      <div class="login-brand">Spülprotokoll – Auswertung</div>
-      <div class="login-sub">NOVA Tools · Anmeldung erforderlich</div>
-      <label class="login-field">
-        <span>E-Mail</span>
-        <input type="email" id="loginEmail" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false">
-      </label>
-      <label class="login-field">
-        <span>Passwort</span>
-        <div class="login-pw-wrap">
-          <input type="password" id="loginPassword" autocomplete="current-password">
-          <button type="button" id="loginPwToggle" class="login-pw-toggle" aria-label="Passwort anzeigen"></button>
-        </div>
-      </label>
-      <button type="button" id="loginBtn" class="login-btn">Anmelden</button>
-      <div id="loginError" class="login-error"></div>
-      <div id="loginStatus" class="login-status">Verbinde mit Datenbank…</div>
-    </div>
+
+<div id="loginOverlay" class="login-overlay">
+  <div class="login-card">
+    <img src="../pruefberichte-scanner/nova_logo_web.png" class="login-logo" alt="NOVA" onerror="this.style.display='none'">
+    <div class="login-brand">Spülprotokoll – Auswertung</div>
+    <div class="login-sub">NOVA Tools · Anmeldung erforderlich</div>
+    <label class="login-field"><span>E-Mail</span>
+      <input type="email" id="loginEmail" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false"></label>
+    <label class="login-field"><span>Passwort</span>
+      <div class="login-pw-wrap"><input type="password" id="loginPassword" autocomplete="current-password">
+      <button type="button" id="loginPwToggle" class="login-pw-toggle" aria-label="Passwort anzeigen"></button></div></label>
+    <button type="button" id="loginBtn" class="login-btn">Anmelden</button>
+    <div id="loginError" class="login-error"></div>
+    <div id="loginStatus" class="login-status">Verbinde mit Datenbank…</div>
   </div>
-  <div class="page-header">
-    <h1>Spülprotokoll – Auswertung & Berichte</h1>
-    <div id="printMeta" class="print-meta"></div>
-    <div class="subtitle">
-      Live-Auswertung der Hygienespülungen aus der NOVA-Datenbank
+</div>
+
+<header>
+  <div class="header-inner">
+    <div id="homeZone" role="button" tabindex="0" title="Startansicht: alle Filter zurücksetzen">
+      <img src="../pruefberichte-scanner/nova_logo_web.png" class="logo-mark" alt="NOVA" onerror="this.style.display='none'">
+      <span class="title-block">
+        <h1>Spülprotokoll-Auswertung <span class="badge" id="verBadge"></span></h1>
+        <span class="sub" id="headerSub">Noch keine Daten geladen</span>
+      </span>
     </div>
-    <div class="account-bar" id="accountBar" style="display:none;">
-      <span class="account-chip"><span class="status-dot"></span><span id="accountName">–</span></span>
-      <span class="cloud-chip" id="headerCloudStatus">Cloud wird verbunden…</span>
-      <button type="button" id="logoutBtn" class="logout-btn">Abmelden</button>
-    </div>
+    <span class="grow"></span>
+    <span class="chip-status" id="headerCloudStatus"><span class="dot"></span><span class="txt">Cloud wird verbunden…</span></span>
+    <span class="chip-status ok hide-mobile hidden" id="accountBar" title="Angemeldet"><span class="dot"></span><span id="accountName">–</span></span>
+    <button class="icon-btn" id="btnHelp" title="Kurzanleitung">?</button>
+    <button class="icon-btn" id="btnTheme" title="Hell / Dunkel">☾</button>
+    <button class="btn small" id="logoutBtn">Abmelden</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="toolbar noprint">
+    <button class="btn primary" id="loadCloudBtn">⟳ Live-Daten laden</button>
+    <button class="btn" id="printBtn">Bericht drucken …</button>
+    <span class="grow"></span>
+    <button class="btn small" id="backupExportBtn" title="Aktuellen Auswertungsstand als JSON sichern">Datensicherung exportieren</button>
+    <button class="btn small" id="backupImportBtn" title="Früher gesicherten Auswertungsstand laden">Datensicherung laden</button>
+    <button class="btn small" id="analyzeBtn" title="Alte Exporte der Spülprotokoll-App (JSON) einlesen">JSON-Export einlesen</button>
+    <input type="file" id="backupImportInput" accept="application/json" class="hidden">
+    <input type="file" id="fileInput" accept="application/json" multiple class="hidden">
   </div>
 
-  <div class="layout-grid">
-    <div class="card" id="cardImport">
-      <div class="card-header">
-        <span>Datenquelle & Datensicherung</span>
-        <span class="muted">Primär werden die aktuellen Row-Level-Daten direkt aus Supabase geladen.</span>
-      </div>
+  <div class="banner" id="banner"></div>
 
-      <div class="cloud-source-box no-print">
-        <div class="cloud-source-title">NOVA Live-Datenbank</div>
-        <div class="cloud-source-note">Beim Öffnen wird automatisch der aktuelle Bestand geladen. Für einen festen Berichtsstand kannst du jederzeit manuell aktualisieren.</div>
-        <div class="controls-row" style="margin-bottom:0;">
-          <button id="loadCloudBtn">Aktuelle Live-Daten laden</button>
-          <span id="cloudLoadStatus" class="cloud-status">Noch nicht geladen</span>
-        </div>
-      </div>
+  <div class="filters noprint">
+    <select id="fAnlage" title="Objekt / Anlage – wirkt sofort"><option value="">Alle Objekte</option></select>
+    <select id="fBereich" title="Gebäude / Stift innerhalb des Objekts"><option value="">Alle Gebäude / Stifte</option></select>
+    <select id="fSpueler" title="Nur Spülungen dieses Spülers"><option value="">Alle Spüler</option></select>
+    <div class="searchbox"><span class="s-ico">&#128269;</span>
+      <input type="search" id="fSearch" placeholder="Suchen: Wohnung, Zimmer, Stockwerk, Raumtyp, Gebäude …"></div>
+    <button class="btn" id="resetFiltersBtn">Zurücksetzen</button>
+  </div>
 
-      <details class="manual-import-details no-print">
-        <summary>Manuellen JSON-Import anzeigen</summary>
-        <div class="manual-import-inner">
-          <div class="controls-row">
-            <label for="fileInput">
-              Export-Dateien:
-              <input type="file" id="fileInput" accept="application/json" multiple>
-            </label>
-            <button id="analyzeBtn">Spülprotokolle einlesen</button>
-          </div>
-          <div style="font-size:.78rem;color:#6b7280;">Reserve für alte Exporte, Offline-Auswertungen oder einen Vergleich mit gesicherten Datenständen.</div>
-        </div>
-      </details>
+  <div class="chiprow noprint" id="anlageChips"></div>
 
-      <div class="section-label">Export von Daten (Datensicherung)</div>
-      <div class="actions-row">
-        <button class="secondary" id="backupExportBtn">Datensicherung (JSON) exportieren</button>
-        <label>
-          Datensicherung importieren:
-          <input type="file" id="backupImportInput" accept="application/json">
-        </label>
-      </div>
+  <div class="chiprow noprint" id="periodRow">
+    <span class="lbl">Zeitraum:</span>
+    <button class="chip small" data-period="">gesamt</button>
+    <button class="chip small" data-period="14">letzte 14 Tage</button>
+    <button class="chip small" data-period="28">letzte 4 Wochen</button>
+    <button class="chip small" data-period="91">letzte 3 Monate</button>
+    <button class="chip small" data-period="365">letzte 12 Monate</button>
+    <button class="chip small" data-period="custom">von – bis …</button>
+    <span class="period-custom" id="periodCustom"><input type="date" id="fFrom" aria-label="von"><span>bis</span><input type="date" id="fTo" aria-label="bis"></span>
+  </div>
 
-      <div class="report-row">
-        <label>
-          Berichtstitel:
-          <input type="text" id="reportTitleInput"
-                 placeholder="z. B. Thermische Desinfektion – Objekt XY">
-        </label>
-        <label>
-          Untertitel:
-          <input type="text" id="reportSubtitleInput"
-                 placeholder="z. B. Auswertung der Temperaturmessungen">
-        </label>
-        <button class="secondary" id="saveReportHeadBtn">Titel merken</button>
-      </div>
+  <div class="chiprow noprint" id="flagRow">
+    <span class="lbl">Auffälligkeiten:</span>
+    <button class="chip small flag" data-flag="kw">KW &gt; 25 °C<span class="cnt"></span></button>
+    <button class="chip small flag" data-flag="ww">WW &lt; 55 °C<span class="cnt"></span></button>
+    <button class="chip small flag" data-flag="turb">Trübung / Färbung<span class="cnt"></span></button>
+    <button class="chip small flag" data-flag="aer">Strahlregler getauscht<span class="cnt"></span></button>
+  </div>
 
-      <div class="summary" id="summary"></div>
+  <div class="active-filters noprint" id="activeFilters"><span id="activeFiltersText"></span><span class="grow"></span><button class="btn small" id="activeFiltersReset">Alle Filter aufheben</button></div>
 
-      <div class="report-title-display" id="reportTitleDisplay"></div>
-      <div class="report-subtitle-display" id="reportSubtitleDisplay"></div>
+  <div id="printHead">
+    <div>
+      <div class="pt" id="printTitle"></div>
+      <div class="ps" id="printSubtitle"></div>
+      <div class="pf" id="printFilter"></div>
     </div>
+    <div class="pm"><img src="../pruefberichte-scanner/nova_logo.png" alt="" onerror="this.style.display='none'"><br>NOVA Praxis-Hygiene GmbH<br><span id="printMeta"></span></div>
+  </div>
 
-    <div class="card no-print" id="cardFilters">
-      <div class="card-header">
-        <span>Filter & Aktionen</span>
-        <span class="muted">Zur Eingrenzung der Ansicht und Berichtserstellung</span>
-      </div>
+  <div class="kpis" id="kpis"></div>
 
-      <div class="filters-row">
-        <label>
-          Spüler:
-          <select id="filterBearbeiter">
-            <option value="ALL">Alle Bearbeiter</option>
-          </select>
-        </label>
+  <div class="tabs noprint">
+    <button class="tab active" data-view="details">Entnahmestellen<span class="cnt" id="tabCntDetails"></span></button>
+    <button class="tab" data-view="overview">Objekte im Überblick<span class="cnt" id="tabCntOverview"></span></button>
+  </div>
 
-        <label>
-          Anlage:
-          <select id="filterAnlage">
-            <option value="__ALL__">Alle Anlagen</option>
-          </select>
-        </label>
-
-        <label>
-          Datum von:
-          <input type="date" id="filterDateFrom">
-        </label>
-
-        <label>
-          Datum bis:
-          <input type="date" id="filterDateTo">
-        </label>
-
-        <label>
-          Suche Whg. / Zimmer:
-          <input type="text" id="filterUnit" placeholder="z. B. 12 oder 4B">
-        </label>
-      </div>
-
-      <div class="filters-row">
-        <label class="checkline">
-          <input type="checkbox" id="filterKwAbove25">
-          nur Objekte mit KW &gt; 25&nbsp;°C
-        </label>
-        <label class="checkline">
-          <input type="checkbox" id="filterTurbidity">
-          nur Objekte mit Trübung/Färbung „auffällig“
-        </label>
-        <label class="checkline">
-          <input type="checkbox" id="filterWwBelow55">
-          nur Objekte mit WW &lt; 55&nbsp;°C
-        </label>
-      </div>
-
-      <div class="actions-row">
-        <button class="secondary" id="applyFiltersBtn">Filter anwenden</button>
-        <button class="secondary" id="resetFiltersBtn">Filter zurücksetzen</button>
-        <button id="printBtn">Bericht drucken</button>
-      </div>
-    </div>
-
-    <div class="card" id="cardStats">
-      <div class="card-header">
-        <span>Statistik-Übersicht</span>
-        <span class="muted" id="statsWorkerInfo"></span>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
-        <label style="font-size:0.82rem;color:#6b7280;font-weight:600;">Anlage:</label>
-        <select id="statAnlageFilter" style="font-size:0.85rem;padding:4px 8px;border-radius:8px;border:1px solid #dfe3ea;background:#fff;min-width:160px;">
-          <option value="ALL">Alle Anlagen</option>
-        </select>
-        <span id="statFilterHint" style="font-size:0.78rem;color:#9aa3af;"></span>
-        <span style="font-size:0.75rem;color:#9aa3af;margin-left:auto;" title="Legionellenschutz nach DVGW W 551 – Warmwasser soll ≥ 55 °C erreichen">ℹ️ Zielwert WW ≥ 55 °C</span>
-      </div>
-      <div id="statTiles" class="stat-tiles"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-header">
-        <span>Detailübersicht der Objekte</span>
-        <span class="muted" id="tableInfo"></span>
-      </div>
-      <div class="table-tools">
-        <label>
-          Suche in Tabelle:
-          <input type="text" id="tableSearchInput" placeholder="Anlage, Gebäude / Stift, Bereich oder Wohnung suchen...">
-        </label>
-        <button class="secondary" id="tableSearchResetBtn">Suche löschen</button>
-      </div>
-
-      <div class="table-wrapper">
+  <section class="view active" id="view-details">
+    <div class="panel">
+      <div class="panel-head"><h2>Detailübersicht der Entnahmestellen</h2><span class="hint" id="tableInfo"></span></div>
+      <div class="table-wrap">
         <table id="resultsTable">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th class="col-anlage sortable" data-sort-key="anlage">Anlage</th>
-              <th class="col-bereich sortable" data-sort-key="bereich">Gebäude / Stift</th>
-              <th class="col-floor">Stockwerk</th>
-              <th class="col-roomtype">Raumtyp</th>
-              <th class="col-unit sortable" data-sort-key="unit">Bereich / Wohnung</th>
-              <th>Spülungen</th>
-              <th class="sortable" data-sort-key="firstDate">Erste&nbsp;Messung</th>
-              <th class="sortable" data-sort-key="lastDate">Letzte&nbsp;Messung</th>
-              <th class="col-temp">KW<br>[°C]</th>
-              <th class="col-temp">WW Küche<br>[°C]</th>
-              <th class="col-temp">WW Bad<br>[°C]</th>
-              <th class="col-bearbeiter">Spüler</th>
-            </tr>
-          </thead>
+          <thead><tr>
+            <th class="num">#</th>
+            <th class="sortable" data-sort-key="anlage">Objekt</th>
+            <th class="sortable" data-sort-key="bereich">Gebäude / Stift</th>
+            <th class="sortable" data-sort-key="floor">Stockwerk</th>
+            <th>Raumtyp</th>
+            <th class="sortable" data-sort-key="unit">Bereich / Wohnung</th>
+            <th class="sortable num" data-sort-key="count">Spülungen</th>
+            <th class="sortable" data-sort-key="firstDate">Erste Messung</th>
+            <th class="sortable" data-sort-key="lastDate">Letzte Messung</th>
+            <th class="sortable" data-sort-key="kwAvg" style="text-align:center">KW Ø [°C]</th>
+            <th class="sortable" data-sort-key="wwKAvg" style="text-align:center">WW Küche Ø [°C]</th>
+            <th class="sortable" data-sort-key="wwBAvg" style="text-align:center">WW Bad Ø [°C]</th>
+            <th>Hinweise</th>
+            <th>Spüler</th>
+          </tr></thead>
           <tbody></tbody>
         </table>
+        <div class="empty hidden" id="emptyDetails">Keine Entnahmestellen für die aktuelle Auswahl.</div>
       </div>
     </div>
+  </section>
 
-    <div class="footer">
-      Spülprotokoll-Auswertung · Datenbasis: NOVA Supabase Live-Daten + JSON-Backup · Version 1.32
+  <section class="view" id="view-overview">
+    <div class="panel">
+      <div class="panel-head"><h2>Objekte im Überblick</h2><span class="hint">Klick auf ein Objekt setzt den Filter</span></div>
+      <div class="table-wrap">
+        <table id="overviewTable">
+          <thead><tr><th>Objekt</th><th class="num">Gebäude / Stifte</th><th class="num">Entnahmestellen</th><th class="num">Spülungen</th><th>Letzte Spülung</th><th class="num">WW ≥ 55 °C</th><th>Auffälligkeiten</th><th>Spüler</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="empty hidden" id="emptyOverview">Keine Daten für die aktuelle Auswahl.</div>
+      </div>
     </div>
+  </section>
+</div>
+
+<footer>
+  <span>Datenbasis: NOVA Supabase Live-Daten · <span id="sourceInfo">–</span></span>
+  <span>Spülprotokoll-Auswertung · <span id="footVersion"></span> · Made with Love <span class="heart">&#10084;</span> &copy; · <a id="footFeedback" class="noprint" href="#">Feedback senden</a></span>
+</footer>
+
+<!-- Druck-Dialog -->
+<div class="dialog-backdrop" id="printBackdrop">
+  <div class="dialog" role="dialog" aria-modal="true">
+    <h3>Bericht drucken</h3>
+    <div class="dialog-body">
+      <label>Berichtstitel<input type="text" id="reportTitleInput" placeholder="z. B. Hygienespülungen – Hospital-Stift"></label>
+      <label>Untertitel<input type="text" id="reportSubtitleInput" placeholder="z. B. Auswertung der Temperaturmessungen"></label>
+      <label class="check"><input type="checkbox" id="optRemember"> Titel und Untertitel als Standard merken</label>
+      <label class="check"><input type="checkbox" id="optDetails" checked> Entnahmestellen (Detailtabelle)</label>
+      <label class="check"><input type="checkbox" id="optOverview"> Objekte im Überblick</label>
+      <label class="check"><input type="checkbox" id="optLandscape" checked> Querformat</label>
+      <div class="sub" id="printInfo"></div>
+    </div>
+    <div class="dialog-actions"><button class="btn" id="printCancel">Abbrechen</button><button class="btn primary" id="printRun">Druckansicht öffnen</button></div>
   </div>
+</div>
 
-  <script>
-    let currentChart = null;
-    let allObjects = [];
-    let filteredObjects = [];
-    let globalStats = { totalPages: 0, totalRows: 0, distinctObjects: 0, globalBearbeiter: [] };
-    let lastExportGlobal = null;
-    let importedFileCount = 0;
-    let rawPageData = [];
-    let currentSort = { key: "anlage", dir: "asc" };
-    let currentSearchTerm = "";
-    let currentDataSource = "cache";
-    let currentUser = null;
-    let currentProfile = null;
-    let appInitialized = false;
+<!-- Hilfe -->
+<div class="dialog-backdrop" id="helpBackdrop">
+  <div class="dialog" role="dialog" aria-modal="true">
+    <h3>Kurzanleitung – Spülprotokoll-Auswertung</h3>
+    <div class="dialog-body">
+      <div class="help-def">
+        <b>Daten</b><span>Nach der Anmeldung werden die aktuellen Spülprotokolle automatisch aus der NOVA-Datenbank geladen. „⟳ Live-Daten laden“ holt jederzeit den neuesten Stand.</span>
+        <b>Objekt wählen</b><span>Über die Auswahlliste oder direkt über die Objekt-Chips. Der Filter wirkt sofort – Kennzahlen und Tabelle passen sich an. Ein zweiter Klick auf denselben Chip hebt die Auswahl wieder auf.</span>
+        <b>Gebäude / Stift</b><span>Zeigt nur die Gebäude des gewählten Objekts.</span>
+        <b>Spüler &amp; Zeitraum</b><span>Wirken auf einzelne Spülungen: Anzahl, Durchschnittstemperaturen und Auffälligkeiten werden nur aus den passenden Spülungen berechnet.</span>
+        <b>Auffälligkeiten</b><span>KW &gt; 25 °C, WW &lt; 55 °C (Küche oder Bad), Trübung/Färbung und getauschte Strahlregler. Die Chips und die roten Kacheln lassen sich anklicken; mehrere gleichzeitig = alle müssen zutreffen.</span>
+        <b>Historie</b><span>Bei mehreren Spülungen öffnet ▼ in der Spalte „Spülungen“ alle Einzelmessungen.</span>
+        <b>Drucken</b><span>„Bericht drucken …“ fragt Titel und Inhalt ab. Gedruckt wird immer die aktuelle Auswahl, die aktiven Filter erscheinen im Berichtskopf. Strg+P öffnet den Dialog ebenfalls.</span>
+        <b>Zielwerte</b><span>Warmwasser ≥ 55 °C (DVGW W 551), Kaltwasser ≤ 25 °C. Temperaturen außerhalb sind in der Tabelle farbig markiert.</span>
+      </div>
+    </div>
+    <div class="dialog-actions"><button class="btn primary" id="helpClose">Schließen</button></div>
+  </div>
+</div>
 
-    const LS_REPORT_HEAD_KEY = "spuel_auswertung_report_head";
-    const LS_DATA_CACHE_KEY  = "spuel_auswertung_cache_v3";
+<script>
+'use strict';
+const APP_VERSION = "1.40";
+const THEME_KEY = "spuel_auswertung_theme";
+let allObjects = [];
+let filteredObjects = [];
+let globalStats = { totalPages: 0, totalRows: 0, distinctObjects: 0, globalBearbeiter: [] };
+let lastExportGlobal = null;
+let importedFileCount = 0;
+let rawPageData = [];
+let currentSort = { key: "anlage", dir: "asc" };
+let currentDataSource = "cache";
+let currentUser = null;
+let currentProfile = null;
+let appInitialized = false;
 
-    const SUPABASE_URL = "https://avuimpwjslrgpdahyloa.supabase.co";
-    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF2dWltcHdqc2xyZ3BkYWh5bG9hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkwOTc0MjAsImV4cCI6MjA5NDY3MzQyMH0.q6s3s36WOoGGLbH7gsWqyzY2b_36vUjAHqKrGrAhYEs";
-    const NOVA_TABLE = "nova_spuelprotokoll_data";
-    const db = (window.supabase && typeof window.supabase.createClient === "function")
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-          auth: { persistSession: true, autoRefreshToken: true }
-        })
-      : null;
+const LS_REPORT_HEAD_KEY = "spuel_auswertung_report_head";
+const LS_DATA_CACHE_KEY  = "spuel_auswertung_cache_v3";
 
+const SUPABASE_URL = "https://avuimpwjslrgpdahyloa.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF2dWltcHdqc2xyZ3BkYWh5bG9hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkwOTc0MjAsImV4cCI6MjA5NDY3MzQyMH0.q6s3s36WOoGGLbH7gsWqyzY2b_36vUjAHqKrGrAhYEs";
+const NOVA_TABLE = "nova_spuelprotokoll_data";
+const db = (window.supabase && typeof window.supabase.createClient === "function")
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } })
+  : null;
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const de = n => Number(n || 0).toLocaleString("de-DE");
+
+/* ================= DATEN-KERN (unverändert übernommen) ================= */
     function parseTemp(value) {
       if (!value && value !== 0) return null;
       const v = parseFloat(String(value).replace(",", "."));
@@ -1244,430 +659,393 @@ select:focus{
       };
     }
 
-    function renderSummary(stats, fileCount, lastImportStr) {
-      const el = document.getElementById("summary");
-      const sourceText = currentDataSource === "supabase"
-        ? 'Quelle: <span class="summary-highlight">NOVA Live-Datenbank</span>'
-        : currentDataSource === "json"
-          ? `Geladene JSON-Dateien: <span class="summary-highlight">${fileCount}</span>`
-          : currentDataSource === "backup"
-            ? 'Quelle: <span class="summary-highlight">Auswertungs-Datensicherung</span>'
-            : 'Quelle: <span class="summary-highlight">lokaler Zwischenspeicher</span>';
 
-      let base = sourceText +
-        ` · Seiten: <span class="summary-highlight">${stats.totalPages}</span>` +
-        ` · Spülvorgänge (Zeilen): <span class="summary-highlight">${stats.totalRows}</span>` +
-        ` · Objekte: <span class="summary-highlight">${stats.distinctObjects}</span>`;
+function escapeHtml(value) {
+  return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
+}
+/* Zeitstempel mit Zeitzone (z. B. „…Z“) in Ortszeit anzeigen */
+const _fmtDT = formatDateTimeDisplay;
+formatDateTimeDisplay = function(str){
+  const s = String(str || "");
+  if (/T\d{2}:\d{2}.*(Z|[+-]\d{2}:?\d{2})$/.test(s)) {
+    const d = new Date(s);
+    if (!isNaN(d)) return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) + ", " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr";
+  }
+  return _fmtDT(str);
+};
+function formatNumber(value, decimals = 1) {
+  if (value === null || value === undefined || isNaN(value)) return "";
+  return value.toFixed(decimals).replace(".", ",");
+}
 
-      if (lastImportStr) {
-        const label = currentDataSource === "supabase" ? "Cloud-Daten geladen" : "Datenstand";
-        base += `<br>${label}: <span class="summary-highlight">${lastImportStr}</span>`;
-      }
+/* ================= THEME & UI-HELFER ================= */
+function applyTheme(t){
+  document.documentElement.dataset.theme = t;
+  $("#btnTheme").textContent = t === "dark" ? "☾" : "☀";
+  try { localStorage.setItem(THEME_KEY, t); } catch (_) {}
+}
+(function initTheme(){
+  let t = null; try { t = localStorage.getItem(THEME_KEY); } catch (_) {}
+  if (!t) t = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+})();
+function showBanner(html, type = "ok"){
+  const b = $("#banner"); b.className = "banner show " + type; b.innerHTML = html;
+  clearTimeout(showBanner.t); showBanner.t = setTimeout(() => b.classList.remove("show"), 7000);
+}
 
-      const wi = document.getElementById("statsWorkerInfo");
-      if (stats && stats.globalBearbeiter && stats.globalBearbeiter.length) {
-        const tags = stats.globalBearbeiter.map(n => `<span class="bearbeiter-tag">${escapeHtml(n)}</span>`).join(" ");
-        base += `<br>Spüler: ${tags}`;
-        if (wi) wi.innerHTML = tags;
-      } else if (wi) {
-        wi.textContent = "";
-      }
-      el.innerHTML = base;
+/* ================= FILTER-ZUSTAND ================= */
+/* Alle Filter wirken sofort. Spüler und Zeitraum filtern einzelne Spülungen,
+   die Kennzahlen je Entnahmestelle werden daraus neu berechnet. */
+const F = { anlage: "", bereich: "", spueler: "", q: "", period: "", flags: new Set() };
+const DAY = 86400000;
+const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const FLAG_LABEL = { kw: "KW > 25 °C", ww: "WW < 55 °C", turb: "Trübung / Färbung", aer: "Strahlregler getauscht" };
+const FLAG_TEST = {
+  kw:   o => o.kwAbove25 > 0,
+  ww:   o => (o.wwKBelow55 || 0) + (o.wwBBelow55 || 0) > 0,
+  turb: o => o.turbidityCount > 0,
+  aer:  o => (o.aeratorTotal || 0) > 0
+};
+
+function periodBounds(){
+  if (!F.period) return { from: null, to: null, label: "" };
+  if (F.period === "custom") {
+    const f = $("#fFrom").value || null, t = $("#fTo").value || null;
+    const label = f && t ? `${formatDateDisplay(f)} – ${formatDateDisplay(t)}` : f ? `ab ${formatDateDisplay(f)}` : t ? `bis ${formatDateDisplay(t)}` : "";
+    return { from: f, to: t, label };
+  }
+  const n = Number(F.period);
+  const from = isoLocal(new Date(Date.now() - (n - 1) * DAY));
+  const names = { 14: "letzte 14 Tage", 28: "letzte 4 Wochen", 91: "letzte 3 Monate", 365: "letzte 12 Monate" };
+  return { from, to: null, label: `${names[n]} (ab ${formatDateDisplay(from)})` };
+}
+
+/* Kennzahlen einer Entnahmestelle aus einer Teilmenge ihrer Spülungen */
+function aggregateRows(o, rows){
+  const a = { ...o, history: rows, count: rows.length, firstDate: "", lastDate: "",
+    kwSum: 0, kwCount: 0, wwKSum: 0, wwKCount: 0, wwBSum: 0, wwBCount: 0,
+    kwAbove25: 0, wwKBelow55: 0, wwBBelow55: 0, turbidityCount: 0, aeratorTotal: 0 };
+  const names = new Set();
+  for (const h of rows) {
+    if (h.performer) names.add(h.performer);
+    if (h.date) {
+      if (!a.firstDate || h.date < a.firstDate) a.firstDate = h.date;
+      if (!a.lastDate || h.date > a.lastDate) a.lastDate = h.date;
     }
+    const kw = parseTemp(h.kwTemp);   if (kw !== null) { a.kwSum += kw; a.kwCount++; if (kw > 25) a.kwAbove25++; }
+    const wk = parseTemp(h.wwKitchen); if (wk !== null) { a.wwKSum += wk; a.wwKCount++; if (wk < 55) a.wwKBelow55++; }
+    const wb = parseTemp(h.wwBath);   if (wb !== null) { a.wwBSum += wb; a.wwBCount++; if (wb < 55) a.wwBBelow55++; }
+    if (h.turbidityFlag) a.turbidityCount++;
+    if (h.aeratorChanged) { const c = parseInt(h.aeratorChangedCount || "1", 10); a.aeratorTotal += isNaN(c) ? 1 : c; }
+  }
+  a.bearbeiter = [...names].sort().join(", ");
+  a.kwAvg  = a.kwCount  ? a.kwSum / a.kwCount   : null;
+  a.wwKAvg = a.wwKCount ? a.wwKSum / a.wwKCount : null;
+  a.wwBAvg = a.wwBCount ? a.wwBSum / a.wwBCount : null;
+  return a;
+}
+function scopeObject(o, b){
+  if (!Array.isArray(o.history) || !o.history.length) {
+    /* Ältere Datensicherungen ohne Einzelspülungen: grobe Prüfung auf Objektebene */
+    if (F.spueler && !(o.bearbeiter || "").split(", ").includes(F.spueler)) return null;
+    if (b.from && (!o.lastDate || o.lastDate < b.from)) return null;
+    if (b.to && (!o.firstDate || o.firstDate > b.to)) return null;
+    return o;
+  }
+  if (!F.spueler && !b.from && !b.to) return o;
+  const rows = o.history.filter(h =>
+    (!F.spueler || h.performer === F.spueler) &&
+    (!b.from || (h.date && h.date >= b.from)) &&
+    (!b.to || (h.date && h.date <= b.to)));
+  return rows.length ? aggregateRows(o, rows) : null;
+}
+/* ignore: Filter, die für Zähler auf Chips bewusst ausgelassen werden */
+function computeSet(ignore = new Set()){
+  const b = periodBounds();
+  const q = F.q.trim().toLocaleLowerCase("de");
+  const out = [];
+  for (const o of allObjects) {
+    if (!ignore.has("anlage") && F.anlage && (o.anlage || "") !== F.anlage) continue;
+    if (!ignore.has("anlage") && F.bereich && (o.bereich || "") !== F.bereich) continue;
+    if (q && ![o.anlage, o.bereich, o.floor, o.roomType, o.unit].join(" ").toLocaleLowerCase("de").includes(q)) continue;
+    const s = scopeObject(o, b); if (!s) continue;
+    if (!ignore.has("flags")) { let ok = true; for (const f of F.flags) if (!FLAG_TEST[f](s)) { ok = false; break; } if (!ok) continue; }
+    out.push(s);
+  }
+  return out;
+}
 
-    function escapeHtml(value) {
-      return String(value ?? "")
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("'", "&#039;");
+/* ================= AUSWAHLLISTEN ================= */
+function fillSelect(el, values, label, labelFn){
+  const cur = el.value;
+  el.innerHTML = `<option value="">${escapeHtml(label)}</option>` + values.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(labelFn ? labelFn(v) : v)}</option>`).join("");
+  el.value = values.includes(cur) ? cur : "";
+}
+function refreshOptions(){
+  const sortDe = arr => arr.sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
+  fillSelect($("#fAnlage"), sortDe([...new Set(allObjects.map(o => o.anlage || ""))].filter(Boolean)), "Alle Objekte");
+  $("#fAnlage").value = F.anlage;
+  if ($("#fAnlage").value !== F.anlage) F.anlage = "";
+  const inAnl = allObjects.filter(o => !F.anlage || o.anlage === F.anlage);
+  const bereiche = sortDe([...new Set(inAnl.map(o => o.bereich || ""))].filter(Boolean));
+  fillSelect($("#fBereich"), bereiche, F.anlage ? `Alle Gebäude / Stifte (${bereiche.length})` : "Alle Gebäude / Stifte");
+  $("#fBereich").value = bereiche.includes(F.bereich) ? F.bereich : "";
+  F.bereich = $("#fBereich").value;
+  $("#fBereich").disabled = bereiche.length < 2 && !F.bereich;
+  const names = new Set();
+  allObjects.forEach(o => (o.bearbeiter || "").split(", ").forEach(n => n && names.add(n)));
+  fillSelect($("#fSpueler"), sortDe([...names]), "Alle Spüler");
+  $("#fSpueler").value = names.has(F.spueler) ? F.spueler : "";
+  F.spueler = $("#fSpueler").value;
+}
+
+/* ================= RENDER ================= */
+function render(){
+  filteredObjects = computeSet();
+  ["#fAnlage", "#fBereich", "#fSpueler"].forEach(s => $(s).classList.toggle("set", !!$(s).value));
+  renderAnlageChips();
+  renderPeriodRow();
+  renderFlagRow();
+  renderActiveFilters();
+  renderKpis(filteredObjects);
+  refreshTableView();
+  renderOverview();
+  renderHeader();
+}
+function renderAnlageChips(){
+  const base = computeSet(new Set(["anlage"]));
+  const g = new Map();
+  for (const o of base) g.set(o.anlage || "", (g.get(o.anlage || "") || 0) + 1);
+  const all = [...new Set(allObjects.map(o => o.anlage || ""))].filter(Boolean).sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
+  if (!all.length) { $("#anlageChips").innerHTML = ""; return; }
+  $("#anlageChips").innerHTML = `<span class="lbl">Objekt:</span>` +
+    `<button class="chip ${F.anlage ? "" : "active"}" data-anlage="">Alle Objekte<span class="cnt">${de(base.length)}</span></button>` +
+    all.map(a => `<button class="chip ${F.anlage === a ? "active" : ""}" data-anlage="${escapeHtml(a)}" title="${escapeHtml(a)} – Entnahmestellen in der aktuellen Auswahl">${escapeHtml(a)}<span class="cnt">${de(g.get(a) || 0)}</span></button>`).join("");
+  $$("#anlageChips [data-anlage]").forEach(c => c.onclick = () => setAnlage(c.dataset.anlage === F.anlage ? "" : c.dataset.anlage));
+}
+function renderPeriodRow(){
+  $$("#periodRow [data-period]").forEach(c => c.classList.toggle("active", c.dataset.period === F.period));
+  $("#periodCustom").classList.toggle("show", F.period === "custom");
+}
+function renderFlagRow(){
+  const base = computeSet(new Set(["flags"]));
+  $$("#flagRow [data-flag]").forEach(c => {
+    const f = c.dataset.flag;
+    const others = [...F.flags].filter(x => x !== f);
+    const n = base.filter(o => others.every(x => FLAG_TEST[x](o)) && FLAG_TEST[f](o)).length;
+    c.querySelector(".cnt").textContent = de(n);
+    c.classList.toggle("active", F.flags.has(f));
+    c.classList.toggle("zero", !n && !F.flags.has(f));
+  });
+}
+function activeFilterParts(){
+  const p = [];
+  if (F.anlage) p.push(`Objekt: <b>${escapeHtml(F.anlage)}</b>`);
+  if (F.bereich) p.push(`Gebäude / Stift: <b>${escapeHtml(F.bereich)}</b>`);
+  if (F.spueler) p.push(`Spüler: <b>${escapeHtml(F.spueler)}</b>`);
+  const b = periodBounds(); if (b.label) p.push(`Zeitraum: <b>${escapeHtml(b.label)}</b>`);
+  if (F.flags.size) p.push(`nur: <b>${[...F.flags].map(f => escapeHtml(FLAG_LABEL[f])).join(" + ")}</b>`);
+  if (F.q.trim()) p.push(`Suche: <b>„${escapeHtml(F.q.trim())}“</b>`);
+  return p;
+}
+function renderActiveFilters(){
+  const p = activeFilterParts();
+  $("#activeFilters").classList.toggle("show", p.length > 0);
+  $("#activeFiltersText").innerHTML = p.length ? `Aktive Auswahl: ${p.join(" · ")} → <b>${de(filteredObjects.length)}</b> Entnahmestellen` : "";
+}
+function renderKpis(objects){
+  const c = $("#kpis");
+  if (!allObjects.length) { c.innerHTML = `<div class="kpi"><b>–</b><span>Noch keine Daten geladen</span></div>`; return; }
+  const total = objects.reduce((s, o) => s + o.count, 0);
+  const kwWarn = objects.filter(FLAG_TEST.kw).length;
+  const wwWarn = objects.filter(FLAG_TEST.ww).length;
+  const turb = objects.filter(FLAG_TEST.turb).length;
+  const aer = objects.reduce((s, o) => s + (o.aeratorTotal || 0), 0);
+  const wwKOk = objects.filter(o => o.wwKAvg !== null && o.wwKAvg >= 55).length, wwKT = objects.filter(o => o.wwKAvg !== null).length;
+  const wwBOk = objects.filter(o => o.wwBAvg !== null && o.wwBAvg >= 55).length, wwBT = objects.filter(o => o.wwBAvg !== null).length;
+  const wwPct = (wwKT + wwBT) ? Math.round(100 * (wwKOk + wwBOk) / (wwKT + wwBT)) : null;
+  const last = objects.reduce((m, o) => (o.lastDate && o.lastDate > m ? o.lastDate : m), "");
+  const spueler = new Set(objects.flatMap(o => (o.bearbeiter || "").split(", ").filter(Boolean)));
+  const anl = new Set(objects.map(o => o.anlage)).size;
+  const cards = [
+    { cls: "info", v: de(objects.length), l: "Entnahmestellen", s: `in ${de(anl)} Objekt${anl === 1 ? "" : "en"}` },
+    { cls: "", v: de(total), l: "Spülvorgänge", s: objects.length ? `Ø ${formatNumber(total / objects.length)} je Entnahmestelle` : "" },
+    { cls: wwPct === null ? "" : wwPct >= 90 ? "good" : "warn", v: wwPct === null ? "–" : wwPct + " %", l: "WW Ø ≥ 55 °C", s: (wwKT + wwBT) ? `Küche ${wwKOk}/${wwKT} · Bad ${wwBOk}/${wwBT}` : "keine Messwerte", bar: wwPct },
+    { cls: wwWarn ? "bad" : "good", v: wwWarn ? de(wwWarn) : "✓", l: "WW < 55 °C", s: wwWarn ? "Entnahmestellen mit Unterschreitung" : "keine Unterschreitung", flag: "ww" },
+    { cls: kwWarn ? "bad" : "good", v: kwWarn ? de(kwWarn) : "✓", l: "KW > 25 °C", s: kwWarn ? "Entnahmestellen auffällig" : "alle im Zielbereich", flag: "kw" },
+    { cls: turb ? "bad" : "good", v: turb ? de(turb) : "✓", l: "Trübung / Färbung", s: turb ? "Entnahmestellen betroffen" : "keine Auffälligkeit", flag: "turb" },
+    { cls: aer ? "warn" : "", v: de(aer), l: "Strahlregler", s: "Stück getauscht", flag: "aer" },
+    { cls: "", v: last ? formatDateDisplay(last) : "–", l: "Letzte Spülung", s: `${de(spueler.size)} Spüler beteiligt` }
+  ];
+  c.innerHTML = cards.map(k => `<div class="kpi ${k.cls}${k.flag ? " click" : ""}${k.flag && F.flags.has(k.flag) ? " on" : ""}"${k.flag ? ` data-flag="${k.flag}" title="Klicken: nur Entnahmestellen mit ${escapeHtml(FLAG_LABEL[k.flag])}"` : ""}>
+    <b>${k.v}</b><span>${k.l}</span>${k.s ? `<small>${k.s}</small>` : ""}${k.bar != null ? `<div class="bar"><i style="width:${Math.min(100, k.bar)}%"></i></div>` : ""}</div>`).join("");
+  $$("#kpis [data-flag]").forEach(t => t.onclick = () => toggleFlag(t.dataset.flag));
+}
+function renderHeader(){
+  const src = { supabase: "NOVA Live-Datenbank", json: `${importedFileCount} JSON-Export(e)`, backup: "Datensicherung", cache: "lokaler Zwischenspeicher" }[currentDataSource] || "–";
+  $("#headerSub").textContent = allObjects.length
+    ? `${src} · ${de(globalStats.totalRows)} Spülvorgänge · ${de(allObjects.length)} Entnahmestellen${lastExportGlobal ? " · Stand " + formatDateTimeDisplay(lastExportGlobal) : ""}`
+    : "Noch keine Daten geladen";
+  $("#sourceInfo").textContent = `${src}${lastExportGlobal ? " · Stand " + formatDateTimeDisplay(lastExportGlobal) : ""}`;
+  $("#tabCntDetails").textContent = de(filteredObjects.length);
+  $("#tabCntOverview").textContent = de(new Set(filteredObjects.map(o => o.anlage)).size);
+}
+
+/* ---- Tabelle Entnahmestellen ---- */
+function compareValues(a, b, key){
+  if (key === "firstDate" || key === "lastDate") return compareISODate(String(a[key] || ""), String(b[key] || ""));
+  if (["count", "kwAvg", "wwKAvg", "wwBAvg"].includes(key)) {
+    const x = a[key], y = b[key];
+    if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+    return x - y;
+  }
+  return String(a[key] || "").localeCompare(String(b[key] || ""), "de", { numeric: true, sensitivity: "base" });
+}
+function sortObjects(objects){
+  const dir = currentSort.dir === "desc" ? -1 : 1;
+  return [...objects].sort((a, b) => {
+    const p = compareValues(a, b, currentSort.key); if (p) return p * dir;
+    for (const k of ["anlage", "bereich", "floor", "roomType", "unit"]) { if (k === currentSort.key) continue; const c = compareValues(a, b, k); if (c) return c; }
+    return 0;
+  });
+}
+function refreshTableView(){
+  renderTable(sortObjects(filteredObjects));
+  $$("#resultsTable thead th.sortable").forEach(th => {
+    th.classList.remove("sort-asc", "sort-desc");
+    if (th.dataset.sortKey === currentSort.key) th.classList.add(currentSort.dir === "desc" ? "sort-desc" : "sort-asc");
+  });
+}
+function tempCell(v, kind){
+  const td = document.createElement("td");
+  td.className = "temp";
+  if (v == null) { td.textContent = "–"; td.classList.add("muted"); return td; }
+  td.textContent = formatNumber(v);
+  if (kind === "kw") td.classList.add(v > 25 ? "bad" : "ok");
+  else td.classList.add(v < 50 ? "bad" : v < 55 ? "warn" : "ok");
+  return td;
+}
+function createHistoryRow(o){
+  const tr = document.createElement("tr");
+  tr.className = "history-row"; tr.hidden = true;
+  const rows = (o.history || []).map(h => {
+    const flags = [];
+    if (h.turbidityFlag) flags.push(`<span class="history-flag">Trübung/Färbung auffällig</span>`);
+    if (h.aeratorChanged) { const c = parseInt(h.aeratorChangedCount || "1", 10); flags.push(`<span class="history-flag">Strahlregler getauscht${c > 1 ? ` (${c})` : ""}</span>`); }
+    const kw = parseTemp(h.kwTemp), wk = parseTemp(h.wwKitchen), wb = parseTemp(h.wwBath);
+    const t = (v, k) => v == null ? `<td class="temp muted">–</td>` : `<td class="temp ${k === "kw" ? (v > 25 ? "bad" : "ok") : (v < 50 ? "bad" : v < 55 ? "warn" : "ok")}">${formatNumber(v)}</td>`;
+    return `<tr><td>${escapeHtml(formatDateDisplay(h.date))}</td><td>${escapeHtml(h.time || "–")}</td>${t(kw, "kw")}${t(wk)}${t(wb)}<td>${escapeHtml(h.performer || "–")}</td><td>${flags.join("")}${h.notes ? `<div>${escapeHtml(h.notes)}</div>` : ""}${!flags.length && !h.notes ? `<span class="sub">–</span>` : ""}</td></tr>`;
+  }).join("");
+  tr.innerHTML = `<td colspan="14"><div class="history-panel"><div class="history-title">Historie – ${o.count} Spülungen (neueste zuerst)</div>
+    <table class="history-table"><thead><tr><th>Datum</th><th>Uhrzeit</th><th>KW [°C]</th><th>WW Küche [°C]</th><th>WW Bad [°C]</th><th>Spüler</th><th>Auffälligkeiten / Hinweise</th></tr></thead><tbody>${rows}</tbody></table></div></td>`;
+  return tr;
+}
+function renderTable(objects){
+  const tbody = $("#resultsTable tbody");
+  tbody.innerHTML = "";
+  const frag = document.createDocumentFragment();
+  objects.forEach((o, idx) => {
+    const tr = document.createElement("tr");
+    tr.className = "object-row";
+    const td = (text, cls) => { const c = document.createElement("td"); c.textContent = text; if (cls) c.className = cls; return c; };
+    tr.appendChild(td(String(idx + 1), "num muted"));
+    const anl = document.createElement("td");
+    if (!F.anlage && o.anlage) { const b = document.createElement("button"); b.className = "link-btn"; b.textContent = o.anlage; b.title = "Nur dieses Objekt anzeigen"; b.onclick = () => setAnlage(o.anlage); anl.appendChild(b); }
+    else anl.textContent = o.anlage || "";
+    tr.appendChild(anl);
+    tr.appendChild(td(o.bereich || ""));
+    tr.appendChild(td(o.floor || ""));
+    tr.appendChild(td(o.roomType || ""));
+    tr.appendChild(td(o.unit || ""));
+    const cc = document.createElement("td"); cc.className = "num"; cc.style.whiteSpace = "nowrap";
+    cc.appendChild(document.createTextNode(String(o.count)));
+    let hist = null;
+    if (o.count > 1 && Array.isArray(o.history) && o.history.length > 1) {
+      hist = createHistoryRow(o);
+      const t = document.createElement("button"); t.type = "button"; t.className = "history-toggle"; t.textContent = "▼"; t.title = "Spülhistorie anzeigen";
+      t.onclick = () => { hist.hidden = !hist.hidden; t.textContent = hist.hidden ? "▼" : "▲"; t.title = hist.hidden ? "Spülhistorie anzeigen" : "Spülhistorie schließen"; };
+      cc.appendChild(t);
     }
+    tr.appendChild(cc);
+    tr.appendChild(td(formatDateDisplay(o.firstDate)));
+    tr.appendChild(td(formatDateDisplay(o.lastDate)));
+    tr.appendChild(tempCell(o.kwAvg, "kw"));
+    tr.appendChild(tempCell(o.wwKAvg, "ww"));
+    tr.appendChild(tempCell(o.wwBAvg, "ww"));
+    const hin = document.createElement("td");
+    const pills = [];
+    if (o.kwAbove25) pills.push(`<span class="pill bad" title="Messungen mit KW > 25 °C">KW ${o.kwAbove25}×</span>`);
+    const wwl = (o.wwKBelow55 || 0) + (o.wwBBelow55 || 0);
+    if (wwl) pills.push(`<span class="pill warn" title="Messungen mit WW < 55 °C">WW ${wwl}×</span>`);
+    if (o.turbidityCount) pills.push(`<span class="pill bad" title="Trübung/Färbung auffällig">Trübung ${o.turbidityCount}×</span>`);
+    if (o.aeratorTotal) pills.push(`<span class="pill info" title="Strahlregler getauscht">SR ${o.aeratorTotal}</span>`);
+    hin.innerHTML = pills.join("");
+    tr.appendChild(hin);
+    const tdB = document.createElement("td");
+    tdB.innerHTML = (o.bearbeiter || "").split(", ").filter(Boolean).map(n => `<span class="tag">${escapeHtml(n)}</span>`).join("");
+    tr.appendChild(tdB);
+    frag.appendChild(tr);
+    if (hist) frag.appendChild(hist);
+  });
+  tbody.appendChild(frag);
+  $("#emptyDetails").classList.toggle("hidden", objects.length > 0);
+  $("#tableInfo").textContent = `${de(objects.length)} von ${de(allObjects.length)} Entnahmestellen`;
+}
 
-    function renderTableInfo() {
-      const el = document.getElementById("tableInfo");
-      el.textContent = `angezeigte Objekte: ${document.querySelectorAll("#resultsTable tbody tr.object-row").length} von insgesamt ${allObjects.length}` + (currentSearchTerm ? ` · Suchtreffer für "${currentSearchTerm}"` : "");
-    }
+/* ---- Objekte im Überblick ---- */
+function renderOverview(){
+  const base = F.anlage ? filteredObjects : filteredObjects;
+  const g = new Map();
+  for (const o of base) { const k = o.anlage || ""; if (!g.has(k)) g.set(k, []); g.get(k).push(o); }
+  const list = [...g.entries()].sort((a, b) => a[0].localeCompare(b[0], "de", { numeric: true }));
+  const tb = $("#overviewTable tbody");
+  tb.innerHTML = list.map(([anl, os]) => {
+    const total = os.reduce((s, o) => s + o.count, 0);
+    const last = os.reduce((m, o) => (o.lastDate && o.lastDate > m ? o.lastDate : m), "");
+    const wOk = os.filter(o => o.wwKAvg !== null && o.wwKAvg >= 55).length + os.filter(o => o.wwBAvg !== null && o.wwBAvg >= 55).length;
+    const wT = os.filter(o => o.wwKAvg !== null).length + os.filter(o => o.wwBAvg !== null).length;
+    const pct = wT ? Math.round(100 * wOk / wT) : null;
+    const kw = os.filter(FLAG_TEST.kw).length, ww = os.filter(FLAG_TEST.ww).length, tu = os.filter(FLAG_TEST.turb).length, ae = os.reduce((s, o) => s + (o.aeratorTotal || 0), 0);
+    const pills = [kw ? `<span class="pill bad">KW > 25 °C: ${kw}</span>` : "", ww ? `<span class="pill warn">WW < 55 °C: ${ww}</span>` : "", tu ? `<span class="pill bad">Trübung: ${tu}</span>` : "", ae ? `<span class="pill info">Strahlregler: ${ae}</span>` : ""].join("") || `<span class="pill ok">unauffällig</span>`;
+    const sp = [...new Set(os.flatMap(o => (o.bearbeiter || "").split(", ").filter(Boolean)))].sort();
+    return `<tr><td><button class="link-btn" data-anl="${escapeHtml(anl)}">${escapeHtml(anl || "(ohne Objekt)")}</button></td>
+      <td class="num">${de(new Set(os.map(o => o.bereich)).size)}</td><td class="num">${de(os.length)}</td><td class="num">${de(total)}</td>
+      <td>${escapeHtml(formatDateDisplay(last))}</td><td class="num">${pct === null ? "–" : `<span class="pill ${pct >= 90 ? "ok" : "warn"}">${pct} %</span>`}</td>
+      <td>${pills}</td><td>${sp.map(n => `<span class="tag">${escapeHtml(n)}</span>`).join("")}</td></tr>`;
+  }).join("");
+  $("#emptyOverview").classList.toggle("hidden", list.length > 0);
+  $$("#overviewTable [data-anl]").forEach(b => b.onclick = () => { setAnlage(b.dataset.anl); switchTab("details"); });
+}
 
-    function formatNumber(value, decimals = 1) {
-      if (value === null || value === undefined || isNaN(value)) return "";
-      return value.toFixed(decimals).replace(".", ",");
-    }
+/* ================= FILTER-AKTIONEN ================= */
+function setAnlage(a){
+  F.anlage = a || "";
+  if (F.bereich && !allObjects.some(o => o.anlage === F.anlage && o.bereich === F.bereich)) F.bereich = "";
+  refreshOptions(); render();
+}
+function toggleFlag(f){ if (F.flags.has(f)) F.flags.delete(f); else F.flags.add(f); render(); }
+function setPeriod(p){
+  F.period = p;
+  if (p === "custom" && !$("#fFrom").value && !$("#fTo").value) {
+    $("#fFrom").value = isoLocal(new Date(Date.now() - 27 * DAY)); $("#fTo").value = isoLocal(new Date());
+  }
+  render();
+}
+function resetFilters(){
+  Object.assign(F, { anlage: "", bereich: "", spueler: "", q: "", period: "" }); F.flags.clear();
+  $("#fSearch").value = ""; $("#fFrom").value = ""; $("#fTo").value = "";
+  refreshOptions(); render();
+}
+/* Wird nach jedem Laden aufgerufen. Gewählte Filter bleiben bestehen,
+   soweit es die Werte im neuen Datenstand noch gibt. */
+function dataChanged(){ refreshOptions(); render(); }
+function switchTab(v){
+  $$(".tab").forEach(t => t.classList.toggle("active", t.dataset.view === v));
+  $$(".view").forEach(s => s.classList.toggle("active", s.id === "view-" + v));
+}
 
-    function compareValues(a, b, key) {
-      const getStr = (v) => String(v || "").toLocaleLowerCase("de");
-      if (key === "firstDate" || key === "lastDate") {
-        return compareISODate(String(a[key] || ""), String(b[key] || ""));
-      }
-      return getStr(a[key]).localeCompare(getStr(b[key]), "de", { numeric: true, sensitivity: "base" });
-    }
-
-    function sortObjects(objects) {
-      if (!currentSort.key) return [...objects];
-      const dirFactor = currentSort.dir === "desc" ? -1 : 1;
-      return [...objects].sort((a, b) => {
-        const primary = compareValues(a, b, currentSort.key);
-        if (primary !== 0) return primary * dirFactor;
-        const secondaryKeys = ["anlage", "bereich", "floor", "roomType", "unit"];
-        for (const key of secondaryKeys) {
-          if (key === currentSort.key) continue;
-          const cmp = compareValues(a, b, key);
-          if (cmp !== 0) return cmp;
-        }
-        return 0;
-      });
-    }
-
-    function filterByTableSearch(objects) {
-      const term = currentSearchTerm.trim().toLocaleLowerCase("de");
-      if (!term) return [...objects];
-      return objects.filter(o => {
-        const haystack = [
-          o.anlage || "",
-          o.bereich || "",
-          o.unit || "",
-          o.floor || "",
-          o.roomType || ""
-        ].join(" ").toLocaleLowerCase("de");
-        return haystack.includes(term);
-      });
-    }
-
-    function refreshTableView() {
-      const visibleObjects = sortObjects(filterByTableSearch(filteredObjects));
-      renderTable(visibleObjects);
-      updateSortIndicators();
-    }
-
-    function updateSortIndicators() {
-      document.querySelectorAll("#resultsTable thead th.sortable").forEach(th => {
-        th.classList.remove("sort-asc", "sort-desc");
-        if (th.dataset.sortKey === currentSort.key) {
-          th.classList.add(currentSort.dir === "desc" ? "sort-desc" : "sort-asc");
-        }
-      });
-    }
-
-    function createHistoryRow(o) {
-      const historyTr = document.createElement("tr");
-      historyTr.className = "history-row no-print";
-      historyTr.hidden = true;
-
-      const cell = document.createElement("td");
-      cell.colSpan = 13;
-
-      const panel = document.createElement("div");
-      panel.className = "history-panel";
-
-      const title = document.createElement("div");
-      title.className = "history-title";
-      title.textContent = `Historie – ${o.count} Spülungen (neueste zuerst)`;
-      panel.appendChild(title);
-
-      const table = document.createElement("table");
-      table.className = "history-table";
-      const thead = document.createElement("thead");
-      const headRow = document.createElement("tr");
-      ["Datum", "Uhrzeit", "KW [°C]", "WW Küche [°C]", "WW Bad [°C]", "Spüler", "Auffälligkeiten / Hinweise"].forEach(label => {
-        const th = document.createElement("th");
-        th.textContent = label;
-        headRow.appendChild(th);
-      });
-      thead.appendChild(headRow);
-      table.appendChild(thead);
-
-      const body = document.createElement("tbody");
-      (o.history || []).forEach(h => {
-        const row = document.createElement("tr");
-        const values = [
-          formatDateDisplay(h.date),
-          h.time || "",
-          formatNumber(parseTemp(h.kwTemp)),
-          formatNumber(parseTemp(h.wwKitchen)),
-          formatNumber(parseTemp(h.wwBath)),
-          h.performer || ""
-        ];
-        values.forEach(value => {
-          const c = document.createElement("td");
-          c.textContent = value || "–";
-          row.appendChild(c);
-        });
-
-        const noteCell = document.createElement("td");
-        noteCell.className = "history-note";
-        let hasInfo = false;
-        if (h.turbidityFlag) {
-          const flag = document.createElement("span");
-          flag.className = "history-flag";
-          flag.textContent = "Trübung/Färbung auffällig";
-          noteCell.appendChild(flag);
-          hasInfo = true;
-        }
-        if (h.aeratorChanged) {
-          const flag = document.createElement("span");
-          flag.className = "history-flag";
-          const count = parseInt(h.aeratorChangedCount || "1", 10);
-          flag.textContent = `Strahlregler getauscht${count > 1 ? ` (${count})` : ""}`;
-          noteCell.appendChild(flag);
-          hasInfo = true;
-        }
-        if (h.notes) {
-          const text = document.createElement("div");
-          text.textContent = h.notes;
-          noteCell.appendChild(text);
-          hasInfo = true;
-        }
-        if (!hasInfo) {
-          const empty = document.createElement("span");
-          empty.className = "history-empty";
-          empty.textContent = "–";
-          noteCell.appendChild(empty);
-        }
-        row.appendChild(noteCell);
-        body.appendChild(row);
-      });
-      table.appendChild(body);
-      panel.appendChild(table);
-      cell.appendChild(panel);
-      historyTr.appendChild(cell);
-      return historyTr;
-    }
-
-    function renderTable(objects) {
-      const tbody = document.querySelector("#resultsTable tbody");
-      tbody.innerHTML = "";
-
-      objects.forEach((o, idx) => {
-        const tr = document.createElement("tr");
-        tr.className = "object-row";
-
-        function td(text, className) {
-          const c = document.createElement("td");
-          c.textContent = text;
-          if (className) c.className = className;
-          return c;
-        }
-
-        tr.appendChild(td(String(idx + 1)));
-        tr.appendChild(td(o.anlage || "", "col-anlage"));
-        tr.appendChild(td(o.bereich || "", "col-bereich"));
-        tr.appendChild(td(o.floor || "", "col-floor"));
-        tr.appendChild(td(o.roomType || "", "col-roomtype"));
-        tr.appendChild(td(o.unit || "", "col-unit"));
-        const countCell = document.createElement("td");
-        countCell.className = "flush-count-cell";
-        const countText = document.createElement("span");
-        countText.textContent = String(o.count);
-        countCell.appendChild(countText);
-        let historyRow = null;
-        if (o.count > 1 && Array.isArray(o.history) && o.history.length > 1) {
-          historyRow = createHistoryRow(o);
-          const toggle = document.createElement("button");
-          toggle.type = "button";
-          toggle.className = "history-toggle no-print";
-          toggle.setAttribute("aria-expanded", "false");
-          toggle.title = "Spülhistorie anzeigen";
-          toggle.textContent = "▼";
-          toggle.addEventListener("click", () => {
-            const willOpen = historyRow.hidden;
-            historyRow.hidden = !willOpen;
-            toggle.setAttribute("aria-expanded", willOpen ? "true" : "false");
-            toggle.textContent = willOpen ? "▲" : "▼";
-            toggle.title = willOpen ? "Spülhistorie schließen" : "Spülhistorie anzeigen";
-          });
-          countCell.appendChild(toggle);
-        }
-        tr.appendChild(countCell);
-        tr.appendChild(td(formatDateDisplay(o.firstDate)));
-        tr.appendChild(td(formatDateDisplay(o.lastDate)));
-        tr.appendChild(td(formatNumber(o.kwAvg), "col-temp"));
-        tr.appendChild(td(formatNumber(o.wwKAvg), "col-temp"));
-        tr.appendChild(td(formatNumber(o.wwBAvg), "col-temp"));
-        const tdB = document.createElement("td");
-        tdB.className = "col-bearbeiter";
-        (o.bearbeiter || "").split(", ").filter(Boolean).forEach(n => {
-          const sp = document.createElement("span");
-          sp.className = "bearbeiter-tag";
-          sp.textContent = n;
-          tdB.appendChild(sp);
-        });
-        tr.appendChild(tdB);
-
-        tbody.appendChild(tr);
-        if (historyRow) tbody.appendChild(historyRow);
-      });
-
-      renderTableInfo();
-    }
-
-    function renderStatTiles(objects) {
-      objects = getStatObjects ? getStatObjects() : objects;
-      const c = document.getElementById("statTiles");
-      if (!c) return;
-      if (!objects || !objects.length) {
-        c.innerHTML = "<em style='color:#9aa3af;font-size:0.85rem;'>Keine Daten geladen.</em>";
-        updateStatHint([]);
-        return;
-      }
-      const total     = objects.reduce((s, o) => s + o.count, 0);
-      const kwWarn    = objects.filter(o => o.kwAbove25 > 0).length;
-      const turbObj   = objects.filter(o => o.turbidityCount > 0).length;
-      const aerTotal  = objects.reduce((s, o) => s + (o.aeratorTotal || 0), 0);
-      const wwKOk     = objects.filter(o => o.wwKAvg !== null && o.wwKAvg >= 55).length;
-      const wwBOk     = objects.filter(o => o.wwBAvg !== null && o.wwBAvg >= 55).length;
-      const wwKTotal  = objects.filter(o => o.wwKAvg !== null).length;
-      const wwBTotal  = objects.filter(o => o.wwBAvg !== null).length;
-      const wwOkPct   = (wwKTotal + wwBTotal) > 0
-        ? Math.round(100 * (wwKOk + wwBOk) / (wwKTotal + wwBTotal)) : null;
-      function tile(val, label, sub, cls, barPct) {
-        const barHtml = (barPct !== undefined && barPct !== null)
-          ? `<div class="tile-bar"><div class="tile-bar-fill${cls ? " "+cls : ""}" style="width:${Math.min(100,barPct)}%"></div></div>`
-          : "";
-        return `<div class="stat-tile"><div class="tile-value${cls ? " "+cls : ""}">${val}</div>`
-          + `<div class="tile-label">${label}</div>`
-          + (sub ? `<div class="tile-sub">${sub}</div>` : "") + barHtml + `</div>`;
-      }
-      updateStatHint(objects);
-      c.innerHTML =
-        tile(objects.length, "Objekte", "eindeutige Entnahmestellen") +
-        tile(total, "Spülvorgänge", "Zeilen mit Datum + Ort") +
-        tile(
-          wwOkPct !== null ? wwOkPct + " %" : "–",
-          "WW-Obj. ≥ 55 °C",
-          (wwKTotal + wwBTotal) > 0 ? "Küche: " + wwKOk + "/" + wwKTotal + " · Bad: " + wwBOk + "/" + wwBTotal : "Keine Messwerte",
-          wwOkPct !== null ? (wwOkPct >= 90 ? "ok" : "warn") : "",
-          wwOkPct) +
-        tile(kwWarn > 0 ? kwWarn : "✓", "KW > 25 °C", kwWarn > 0 ? kwWarn + " Obj. auffällig" : "Alle im Zielbereich", kwWarn > 0 ? "warn" : "ok") +
-        tile(turbObj > 0 ? turbObj : "✓", "Trübung/Färbung", turbObj > 0 ? turbObj + " Obj. betroffen" : "Keine Auffälligkeit", turbObj > 0 ? "warn" : "ok") +
-        tile(aerTotal, "Strahlregler", "Stück getauscht");
-    }
-
-    function populateStatAnlageFilter() {
-      const sel = document.getElementById("statAnlageFilter");
-      if (!sel) return;
-      const cur = sel.value || "ALL";
-      sel.innerHTML = '<option value="ALL">Alle Anlagen</option>';
-      const anlagen = new Set((allObjects || []).map(o => o.anlage).filter(Boolean));
-      [...anlagen].sort().forEach(a => {
-        const opt = document.createElement("option");
-        opt.value = a; opt.textContent = a;
-        sel.appendChild(opt);
-      });
-      if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
-    }
-
-    function getStatObjects() {
-      const sel = document.getElementById("statAnlageFilter");
-      const anlage = sel ? sel.value : "ALL";
-      if (anlage === "ALL") return filteredObjects;
-      return filteredObjects.filter(o => o.anlage === anlage);
-    }
-
-    function updateStatHint(objects) {
-      const hint = document.getElementById("statFilterHint");
-      if (!hint) return;
-      const sel = document.getElementById("statAnlageFilter");
-      const anlage = sel && sel.value !== "ALL" ? sel.value : null;
-      hint.textContent = anlage
-        ? `${objects.length} Objekte · ${objects.reduce((s,o)=>s+o.count,0)} Spülvorgänge`
-        : "";
-    }
-
-    function populateFilterBearbeiter() {
-      const sel = document.getElementById("filterBearbeiter");
-      if (!sel) return;
-      const cur = sel.value || "ALL";
-      sel.innerHTML = '<option value="ALL">Alle Bearbeiter</option>';
-      const names = new Set();
-      (allObjects || []).forEach(o => {
-        if (o.bearbeiter) o.bearbeiter.split(", ").forEach(n => n && names.add(n));
-      });
-      [...names].sort().forEach(n => {
-        const opt = document.createElement("option");
-        opt.value = n; opt.textContent = n;
-        sel.appendChild(opt);
-      });
-      if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
-    }
-
-    function populateFilterAnlage() {
-      const select = document.getElementById("filterAnlage");
-      const current = select.value || "__ALL__";
-      select.innerHTML = "";
-      const optAll = document.createElement("option");
-      optAll.value = "__ALL__";
-      optAll.textContent = "Alle Anlagen";
-      select.appendChild(optAll);
-
-      const anlagenSet = new Set(allObjects.map(o => o.anlage || ""));
-      Array.from(anlagenSet).sort().forEach(an => {
-        const opt = document.createElement("option");
-        opt.value = an;
-        opt.textContent = an || "(ohne Anlage)";
-        select.appendChild(opt);
-      });
-
-      if ([...select.options].some(o => o.value === current)) {
-        select.value = current;
-      } else {
-        select.value = "__ALL__";
-      }
-    }
-
-    function applyFilters() {
-      const anlageVal = document.getElementById("filterAnlage").value;
-      const dateFrom = document.getElementById("filterDateFrom").value || null;
-      const dateTo   = document.getElementById("filterDateTo").value || null;
-      const unitTerm = document.getElementById("filterUnit").value.trim().toLowerCase();
-      const onlyKw25 = document.getElementById("filterKwAbove25").checked;
-      const onlyTurb = document.getElementById("filterTurbidity").checked;
-      const onlyWw   = document.getElementById("filterWwBelow55").checked;
-
-      const bearbeiterVal = (document.getElementById("filterBearbeiter") || {value:"ALL"}).value || "ALL";
-      filteredObjects = allObjects.filter(o => {
-        if (bearbeiterVal !== "ALL") {
-          const names = o.bearbeiter ? o.bearbeiter.split(", ") : [];
-          if (!names.includes(bearbeiterVal)) return false;
-        }
-        if (anlageVal !== "__ALL__" && (o.anlage || "") !== anlageVal) return false;
-
-        if (unitTerm) {
-          const unitStr = String(o.unit || "").toLowerCase();
-          if (!unitStr.includes(unitTerm)) return false;
-        }
-
-        if (dateFrom && (!o.lastDate || o.lastDate < dateFrom)) return false;
-        if (dateTo   && (!o.firstDate || o.firstDate > dateTo)) return false;
-
-        if (onlyKw25 && (!o.kwAbove25 || o.kwAbove25 <= 0)) return false;
-        if (onlyTurb && (!o.turbidityCount || o.turbidityCount <= 0)) return false;
-        if (onlyWw   && (!o.wwKBelow55 && !o.wwBBelow55)) return false;
-
-        return true;
-      });
-
-      refreshTableView();
-      renderStatTiles(filteredObjects);
-    }
-
-    function resetFilters() {
-      document.getElementById("filterAnlage").value = "__ALL__";
-      const _fb = document.getElementById("filterBearbeiter"); if (_fb) _fb.value = "ALL";
-      document.getElementById("filterDateFrom").value = "";
-      document.getElementById("filterDateTo").value = "";
-      document.getElementById("filterUnit").value = "";
-      document.getElementById("filterKwAbove25").checked = false;
-      document.getElementById("filterTurbidity").checked = false;
-      document.getElementById("filterWwBelow55").checked = false;
-      filteredObjects = [...allObjects];
-      refreshTableView();
-      renderStatTiles(filteredObjects);
-    }
-
-    function handlePrint() {
-      window.print();
-    }
-
+/* ================= DATENQUELLEN ================= */
     function saveDataCache(objects, stats, lastExport, fileCount) {
       const data = {
         objects,
@@ -1680,156 +1058,59 @@ select:focus{
       localStorage.setItem(LS_DATA_CACHE_KEY, JSON.stringify(data));
     }
 
-    function loadDataCache() {
-      try {
-        const raw = localStorage.getItem(LS_DATA_CACHE_KEY);
-        if (!raw) return;
-        const data = JSON.parse(raw);
-        if (!data || !Array.isArray(data.objects)) return;
 
-        rawPageData = Array.isArray(data.rawPageData) ? data.rawPageData : [];
-        if (rawPageData.length) {
-          const analyzed = analyzeDataFromPages(rawPageData);
-          allObjects = analyzed.objects;
-          globalStats = analyzed.stats;
-        } else {
-          allObjects = data.objects;
-          globalStats = data.stats || globalStats;
-        }
-        filteredObjects = [...allObjects];
-        lastExportGlobal = data.lastExport || null;
-        importedFileCount = data.fileCount || 0;
-        currentDataSource = data.source || "cache";
-
-        const lastImportStr = lastExportGlobal ? formatDateTimeDisplay(lastExportGlobal) : "";
-        renderSummary(globalStats, importedFileCount, lastImportStr);
-        populateFilterAnlage();
-        populateFilterBearbeiter();
-        populateStatAnlageFilter();
-        resetFilters();
-      } catch (e) {
-        console.error("Fehler beim Laden des Daten-Caches:", e);
-      }
-    }
-
-    async function handleAnalyze() {
-      const input = document.getElementById("fileInput");
-      const files = Array.from(input.files || []);
-      if (!files.length) {
-        alert("Bitte mindestens eine JSON-Exportdatei auswählen.");
-        return;
-      }
-
-      const jsonList = await readFiles(files);
-      if (!jsonList.length) {
-        alert("Keine gültigen Exportdaten gefunden.");
-        return;
-      }
-
-      const pageData = jsonList.filter(d => Array.isArray(d.pages));
-      if (!pageData.length) {
-        alert("Die ausgewählten Dateien enthalten keine Spülprotokoll-Seiten.");
-        return;
-      }
-
-      if (currentDataSource !== "json") {
-        rawPageData = [];
-        importedFileCount = 0;
-      }
-      rawPageData = [...rawPageData, ...pageData];
-      currentDataSource = "json";
-      const { objects, stats } = analyzeDataFromPages(rawPageData);
-      allObjects = objects;
-      filteredObjects = [...allObjects];
-      globalStats = stats;
-      importedFileCount += pageData.length;
-
-      let lastExport = null;
-      pageData.forEach(d => {
-        if (d.exportedAt) {
-          if (!lastExport || d.exportedAt > lastExport) lastExport = d.exportedAt;
-        }
-      });
-      lastExportGlobal = lastExport;
-
-      const lastImportStr = lastExportGlobal ? formatDateTimeDisplay(lastExportGlobal) : "";
-      renderSummary(stats, importedFileCount, lastImportStr);
-      populateFilterAnlage();
-      populateFilterBearbeiter();
-      populateStatAnlageFilter();
-      resetFilters();
-
-      saveDataCache(allObjects, globalStats, lastExportGlobal, importedFileCount);
-    }
-
-    function handleBackupExport() {
-      if (!allObjects.length) {
-        alert("Keine Daten zum Sichern vorhanden. Bitte zuerst Live-Daten laden oder eine Datensicherung importieren.");
-        return;
-      }
-      const data = {
-        objects: allObjects,
-        rawPageData,
-        stats: globalStats,
-        lastExport: lastExportGlobal,
-        fileCount: importedFileCount,
-        source: currentDataSource
-      };
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      const now = new Date();
-      const ts = now.toISOString().slice(0,10) + "_" +
-                 String(now.getHours()).padStart(2,"0") +
-                 String(now.getMinutes()).padStart(2,"0");
-      a.href = url;
-      a.download = `spuelprotokoll_auswertung_datensicherung_${ts}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
-
-    async function handleBackupImport(ev) {
-      const file = ev.target.files[0];
-      if (!file) return;
-      try {
-        const text = await file.text();
-        const data = JSON.parse(text);
-        if (!data || !Array.isArray(data.objects)) {
-          alert("Datei enthält keine gültige Datensicherung.");
-          return;
-        }
-        rawPageData = Array.isArray(data.rawPageData) ? data.rawPageData : [];
-        if (rawPageData.length) {
-          const analyzed = analyzeDataFromPages(rawPageData);
-          allObjects = analyzed.objects;
-          globalStats = analyzed.stats;
-        } else {
-          allObjects = data.objects;
-          globalStats = data.stats || globalStats;
-        }
-        filteredObjects = [...allObjects];
-        lastExportGlobal = data.lastExport || null;
-        importedFileCount = data.fileCount || 0;
-        currentDataSource = "backup";
-
-        const lastImportStr = lastExportGlobal ? formatDateTimeDisplay(lastExportGlobal) : "";
-        renderSummary(globalStats, importedFileCount, lastImportStr);
-        populateFilterAnlage();
-        populateFilterBearbeiter();
-        populateStatAnlageFilter();
-        resetFilters();
-
-        saveDataCache(allObjects, globalStats, lastExportGlobal, importedFileCount);
-        alert("Datensicherung erfolgreich geladen.");
-      } catch (e) {
-        console.error("Fehler beim Import der Datensicherung:", e);
-        alert("Fehler beim Import der Datensicherung.");
-      } finally {
-        ev.target.value = "";
-      }
-    }
+function applyLoadedData(data, source){
+  rawPageData = Array.isArray(data.rawPageData) ? data.rawPageData : [];
+  if (rawPageData.length) { const a = analyzeDataFromPages(rawPageData); allObjects = a.objects; globalStats = a.stats; }
+  else { allObjects = data.objects; globalStats = data.stats || globalStats; }
+  lastExportGlobal = data.lastExport || null;
+  importedFileCount = data.fileCount || 0;
+  currentDataSource = source || data.source || "cache";
+}
+function loadDataCache(){
+  try {
+    const raw = localStorage.getItem(LS_DATA_CACHE_KEY); if (!raw) return;
+    const data = JSON.parse(raw); if (!data || !Array.isArray(data.objects)) return;
+    applyLoadedData(data); dataChanged();
+  } catch (e) { console.error("Fehler beim Laden des Daten-Caches:", e); }
+}
+async function handleAnalyze(files){
+  if (!files.length) return;
+  const jsonList = await readFiles(files);
+  const pageData = jsonList.filter(d => d && Array.isArray(d.pages));
+  if (!pageData.length) { showBanner("Die ausgewählten Dateien enthalten keine Spülprotokoll-Seiten.", "warn"); return; }
+  if (currentDataSource !== "json") { rawPageData = []; importedFileCount = 0; }
+  rawPageData = [...rawPageData, ...pageData];
+  currentDataSource = "json";
+  const { objects, stats } = analyzeDataFromPages(rawPageData);
+  allObjects = objects; globalStats = stats; importedFileCount += pageData.length;
+  let lastExport = null;
+  pageData.forEach(d => { if (d.exportedAt && (!lastExport || d.exportedAt > lastExport)) lastExport = d.exportedAt; });
+  lastExportGlobal = lastExport;
+  dataChanged();
+  saveDataCache(allObjects, globalStats, lastExportGlobal, importedFileCount);
+  showBanner(`${pageData.length} Export-Datei(en) eingelesen: ${de(stats.totalRows)} Spülvorgänge.`, "ok");
+}
+function handleBackupExport(){
+  if (!allObjects.length) { showBanner("Keine Daten zum Sichern vorhanden. Bitte zuerst Live-Daten laden.", "warn"); return; }
+  const data = { objects: allObjects, rawPageData, stats: globalStats, lastExport: lastExportGlobal, fileCount: importedFileCount, source: currentDataSource };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); const now = new Date();
+  a.href = url; a.download = `spuelprotokoll_auswertung_datensicherung_${isoLocal(now)}_${String(now.getHours()).padStart(2,"0")}${String(now.getMinutes()).padStart(2,"0")}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function handleBackupImport(ev){
+  const file = ev.target.files[0]; if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!data || !Array.isArray(data.objects)) { showBanner("Die Datei enthält keine gültige Datensicherung.", "bad"); return; }
+    applyLoadedData(data, "backup"); dataChanged();
+    saveDataCache(allObjects, globalStats, lastExportGlobal, importedFileCount);
+    showBanner("Datensicherung geladen. Mit „⟳ Live-Daten laden“ kommst du zurück zum aktuellen Stand.", "ok");
+  } catch (e) { console.error(e); showBanner("Fehler beim Import der Datensicherung.", "bad"); }
+  finally { ev.target.value = ""; }
+}
 
     function parseRowDbId(id) {
       const match = /^row:(.*):(\d+)$/.exec(String(id || ""));
@@ -1910,68 +1191,38 @@ select:focus{
         .filter(page => page.rows.some(row => row && !row.deletedAt));
     }
 
-    function setCloudStatus(message, state = "") {
-      const status = document.getElementById("cloudLoadStatus");
-      const header = document.getElementById("headerCloudStatus");
-      if (status) {
-        status.textContent = message || "";
-        status.className = "cloud-status" + (state ? " " + state : "");
-      }
-      if (header) {
-        header.textContent = message || "";
-        header.className = "cloud-chip" + (state ? " " + state : "");
-      }
-    }
 
-    async function loadDataFromSupabase({ automatic = false } = {}) {
-      const btn = document.getElementById("loadCloudBtn");
-      if (!currentUser) return;
+function setCloudStatus(message, state = ""){
+  const h = $("#headerCloudStatus");
+  h.className = "chip-status" + (state ? " " + state : "");
+  h.querySelector(".txt").textContent = message || "";
+  h.title = message || "";
+}
+async function loadDataFromSupabase({ automatic = false } = {}){
+  const btn = $("#loadCloudBtn");
+  if (!currentUser) return;
+  try {
+    btn.disabled = true; btn.textContent = "Lädt …";
+    setCloudStatus("Live-Daten werden geladen…", "busy");
+    const records = await fetchAllSupabaseRows();
+    const pages = rebuildPagesFromSupabaseRows(records);
+    const loadedAt = new Date().toISOString();
+    rawPageData = [{ format: "spuelprotokoll-cloud-row-level", exportedAt: loadedAt, pages }];
+    const { objects, stats } = analyzeDataFromPages(rawPageData);
+    allObjects = objects; globalStats = stats; importedFileCount = 0; lastExportGlobal = loadedAt; currentDataSource = "supabase";
+    dataChanged();
+    saveDataCache(allObjects, globalStats, lastExportGlobal, importedFileCount);
+    setCloudStatus(`Live · ${de(stats.totalRows)} Spülvorgänge · ${formatDateTimeDisplay(loadedAt)}`, "ok");
+  } catch (error) {
+    console.error("Supabase-Ladefehler:", error);
+    setCloudStatus("Laden fehlgeschlagen – lokaler Stand", "error");
+    if (!automatic) showBanner("Die Live-Daten konnten nicht geladen werden: " + escapeHtml(error.message || error), "bad");
+  } finally {
+    btn.disabled = false; btn.textContent = "⟳ Live-Daten laden";
+  }
+}
 
-      try {
-        if (btn) {
-          btn.disabled = true;
-          btn.textContent = "Live-Daten werden geladen…";
-        }
-        setCloudStatus("Cloud-Daten werden geladen…", "busy");
-
-        const records = await fetchAllSupabaseRows();
-        const pages = rebuildPagesFromSupabaseRows(records);
-        const loadedAt = new Date().toISOString();
-
-        rawPageData = [{
-          format: "spuelprotokoll-cloud-row-level",
-          exportedAt: loadedAt,
-          pages
-        }];
-
-        const { objects, stats } = analyzeDataFromPages(rawPageData);
-        allObjects = objects;
-        filteredObjects = [...objects];
-        globalStats = stats;
-        importedFileCount = 0;
-        lastExportGlobal = loadedAt;
-        currentDataSource = "supabase";
-
-        renderSummary(stats, 0, formatDateTimeDisplay(loadedAt));
-        populateFilterAnlage();
-        populateFilterBearbeiter();
-        populateStatAnlageFilter();
-        resetFilters();
-        saveDataCache(allObjects, globalStats, lastExportGlobal, importedFileCount);
-
-        setCloudStatus(`${stats.totalRows} Spülvorgänge · ${formatDateTimeDisplay(loadedAt)}`, "ok");
-      } catch (error) {
-        console.error("Supabase-Ladefehler:", error);
-        setCloudStatus("Cloud-Laden fehlgeschlagen – lokaler Stand bleibt erhalten", "error");
-        if (!automatic) alert("Die Live-Daten konnten nicht geladen werden: " + (error.message || error));
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = "Aktuelle Live-Daten laden";
-        }
-      }
-    }
-
+/* ================= ANMELDUNG ================= */
     function displayNameFromEmail(email) {
       const local = String(email || "").split("@")[0] || "";
       return local.split(/[._-]+/).filter(Boolean)
@@ -1989,14 +1240,6 @@ select:focus{
       currentProfile = { id: currentUser.id, email: currentUser.email, display_name: name };
     }
 
-    function updateAccountBar() {
-      const bar = document.getElementById("accountBar");
-      const nameEl = document.getElementById("accountName");
-      const name = (currentProfile && currentProfile.display_name) || (currentUser && currentUser.email) || "";
-      if (nameEl) nameEl.textContent = name || "–";
-      if (bar) bar.style.display = name ? "flex" : "none";
-    }
-
     function showLoginError(message) {
       const el = document.getElementById("loginError");
       if (!el) return;
@@ -2009,20 +1252,20 @@ select:focus{
       if (el) el.textContent = message || "";
     }
 
-    async function enterApp() {
-      await loadCurrentProfile();
-      updateAccountBar();
-      const overlay = document.getElementById("loginOverlay");
-      if (overlay) overlay.style.display = "none";
 
-      if (!appInitialized) {
-        loadReportHead();
-        loadDataCache();
-        appInitialized = true;
-      }
-      await loadDataFromSupabase({ automatic: true });
-    }
-
+function updateAccountBar(){
+  const name = (currentProfile && currentProfile.display_name) || (currentUser && currentUser.email) || "";
+  $("#accountName").textContent = name || "–";
+  $("#accountBar").classList.toggle("hidden", !name);
+  $("#logoutBtn").classList.toggle("hidden", !currentUser);
+}
+async function enterApp(){
+  await loadCurrentProfile();
+  updateAccountBar();
+  $("#loginOverlay").style.display = "none";
+  if (!appInitialized) { loadReportHead(); loadDataCache(); appInitialized = true; }
+  await loadDataFromSupabase({ automatic: true });
+}
     async function handleLogin() {
       if (!db) {
         showLoginError("Datenbank-Bibliothek nicht geladen. Internet/CDN prüfen.");
@@ -2112,99 +1355,87 @@ select:focus{
       if (email) email.focus();
     }
 
-    function loadReportHead() {
-      try {
-        const raw = localStorage.getItem(LS_REPORT_HEAD_KEY);
-        if (!raw) return;
-        const data = JSON.parse(raw);
-        document.getElementById("reportTitleInput").value = data.title || "";
-        document.getElementById("reportSubtitleInput").value = data.subtitle || "";
-        document.getElementById("reportTitleDisplay").textContent = data.title || "";
-        document.getElementById("reportSubtitleDisplay").textContent = data.subtitle || "";
-      } catch (e) {
-        console.error("Fehler beim Laden Berichtskopf:", e);
-      }
-    }
-
-    function saveReportHead() {
-      const title = document.getElementById("reportTitleInput").value.trim();
-      const subtitle = document.getElementById("reportSubtitleInput").value.trim();
-      const data = { title, subtitle };
-      localStorage.setItem(LS_REPORT_HEAD_KEY, JSON.stringify(data));
-      document.getElementById("reportTitleDisplay").textContent = title;
-      document.getElementById("reportSubtitleDisplay").textContent = subtitle;
-      alert("Berichtstitel gespeichert (als Standard für künftige Berichte).");
-    }
-
-    function initEvents() {
-      document.getElementById("analyzeBtn").addEventListener("click", handleAnalyze);
-      document.getElementById("applyFiltersBtn").addEventListener("click", applyFilters);
-      document.getElementById("resetFiltersBtn").addEventListener("click", resetFilters);
-      document.getElementById("printBtn").addEventListener("click", handlePrint);
-      document.getElementById("saveReportHeadBtn").addEventListener("click", saveReportHead);
-      document.getElementById("backupExportBtn").addEventListener("click", handleBackupExport);
-      document.getElementById("backupImportInput").addEventListener("change", handleBackupImport);
-      document.getElementById("loadCloudBtn").addEventListener("click", () => loadDataFromSupabase({ automatic: false }));
-
-      const _statAnlFil = document.getElementById("statAnlageFilter");
-      if (_statAnlFil) _statAnlFil.addEventListener("change", () => renderStatTiles(filteredObjects));
-
-      document.getElementById("filterUnit").addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          applyFilters();
-        }
-      });
-
-      document.getElementById("tableSearchInput").addEventListener("input", (e) => {
-        currentSearchTerm = e.target.value || "";
-        refreshTableView();
-      });
-
-      document.getElementById("tableSearchResetBtn").addEventListener("click", () => {
-        currentSearchTerm = "";
-        document.getElementById("tableSearchInput").value = "";
-        refreshTableView();
-      });
-
-      document.querySelectorAll("#resultsTable thead th.sortable").forEach(th => {
-        th.addEventListener("click", () => {
-          const key = th.dataset.sortKey;
-          if (!key) return;
-          if (currentSort.key === key) {
-            currentSort.dir = currentSort.dir === "asc" ? "desc" : "asc";
-          } else {
-            currentSort.key = key;
-            currentSort.dir = "asc";
-          }
-          refreshTableView();
-        });
-      });
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      initEvents();
-      initAuth();
-    });
-  </script>
 
 
-<script>
-(function(){
-  function fmtDE(dt){
-    const pad = (n)=> String(n).padStart(2,'0');
-    return `${pad(dt.getDate())}.${pad(dt.getMonth()+1)}.${dt.getFullYear()}, ${pad(dt.getHours())}:${pad(dt.getMinutes())} Uhr`;
-  }
-  function updatePrintMeta(){
-    const el = document.getElementById('printMeta');
-    if(!el) return;
-    const now = new Date();
-    el.textContent = `Druckdatum: ${fmtDE(now)}`;
-  }
-  window.addEventListener('beforeprint', updatePrintMeta);
-  window.addEventListener('DOMContentLoaded', updatePrintMeta);
-})();
+/* ================= DRUCK ================= */
+function loadReportHead(){
+  try {
+    const data = JSON.parse(localStorage.getItem(LS_REPORT_HEAD_KEY) || "null"); if (!data) return;
+    $("#reportTitleInput").value = data.title || ""; $("#reportSubtitleInput").value = data.subtitle || "";
+  } catch (e) {}
+}
+let titleAuto = "";
+function openPrintDialog(){
+  const t = $("#reportTitleInput");
+  const auto = F.anlage ? `Hygienespülungen – ${F.anlage}` : "Hygienespülungen – Auswertung";
+  if (!t.value.trim() || t.value === titleAuto) { t.value = auto; titleAuto = auto; }
+  const p = activeFilterParts();
+  $("#printInfo").innerHTML = `Gedruckt wird die aktuelle Auswahl: <b>${de(filteredObjects.length)}</b> Entnahmestellen${p.length ? " · " + p.join(" · ") : " (alle Daten)"}.`;
+  $("#printBackdrop").classList.add("show");
+  setTimeout(() => t.focus(), 30);
+}
+function runPrint(){
+  const title = $("#reportTitleInput").value.trim(), subtitle = $("#reportSubtitleInput").value.trim();
+  if ($("#optRemember").checked) localStorage.setItem(LS_REPORT_HEAD_KEY, JSON.stringify({ title, subtitle }));
+  $("#printTitle").textContent = title || "Hygienespülungen – Auswertung";
+  $("#printSubtitle").textContent = subtitle;
+  const p = activeFilterParts();
+  $("#printFilter").innerHTML = p.length ? "Auswahl: " + p.join(" · ") : "Auswahl: alle Objekte, gesamter Zeitraum";
+  const now = new Date();
+  $("#printMeta").textContent = `Druckdatum: ${now.toLocaleDateString("de-DE")} ${now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}` + (lastExportGlobal ? ` · Datenstand: ${formatDateTimeDisplay(lastExportGlobal)}` : "");
+  document.body.classList.toggle("print-details", $("#optDetails").checked);
+  document.body.classList.toggle("print-overview", $("#optOverview").checked);
+  let st = document.getElementById("pageStyle");
+  if (!st) { st = document.createElement("style"); st.id = "pageStyle"; document.head.appendChild(st); }
+  st.textContent = `@media print{@page{size:A4 ${$("#optLandscape").checked ? "landscape" : "portrait"};margin:10mm}}`;
+  $("#printBackdrop").classList.remove("show");
+  setTimeout(() => window.print(), 50);
+}
+
+/* ================= EVENTS ================= */
+function initEvents(){
+  $("#verBadge").textContent = "V " + APP_VERSION;
+  $("#footVersion").textContent = "V " + APP_VERSION;
+  $("#footFeedback").href = `mailto:cryptopower@outlook.de?subject=${encodeURIComponent("Feedback: Spülprotokoll-Auswertung V" + APP_VERSION)}`;
+  applyTheme(document.documentElement.dataset.theme);
+  $("#btnTheme").onclick = () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  $("#btnHelp").onclick = () => $("#helpBackdrop").classList.add("show");
+  $("#helpClose").onclick = () => $("#helpBackdrop").classList.remove("show");
+  $("#loadCloudBtn").onclick = () => loadDataFromSupabase({ automatic: false });
+  $("#printBtn").onclick = openPrintDialog;
+  $("#printCancel").onclick = () => $("#printBackdrop").classList.remove("show");
+  $("#printRun").onclick = runPrint;
+  $("#backupExportBtn").onclick = handleBackupExport;
+  $("#backupImportBtn").onclick = () => $("#backupImportInput").click();
+  $("#backupImportInput").onchange = handleBackupImport;
+  $("#analyzeBtn").onclick = () => $("#fileInput").click();
+  $("#fileInput").onchange = async e => { await handleAnalyze(Array.from(e.target.files || [])); e.target.value = ""; };
+  $("#resetFiltersBtn").onclick = resetFilters;
+  $("#activeFiltersReset").onclick = resetFilters;
+  $("#homeZone").onclick = () => { resetFilters(); switchTab("details"); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  $("#fAnlage").onchange = e => setAnlage(e.target.value);
+  $("#fBereich").onchange = e => { F.bereich = e.target.value; render(); };
+  $("#fSpueler").onchange = e => { F.spueler = e.target.value; render(); };
+  let qt = null;
+  $("#fSearch").oninput = e => { F.q = e.target.value; clearTimeout(qt); qt = setTimeout(render, 160); };
+  $$("#periodRow [data-period]").forEach(c => c.onclick = () => setPeriod(c.dataset.period === F.period && c.dataset.period ? "" : c.dataset.period));
+  $("#fFrom").onchange = render; $("#fTo").onchange = render;
+  $$("#flagRow [data-flag]").forEach(c => c.onclick = () => toggleFlag(c.dataset.flag));
+  $$(".tab").forEach(t => t.onclick = () => switchTab(t.dataset.view));
+  $$("#resultsTable thead th.sortable").forEach(th => th.onclick = () => {
+    const k = th.dataset.sortKey;
+    if (currentSort.key === k) currentSort.dir = currentSort.dir === "asc" ? "desc" : "asc";
+    else { currentSort.key = k; currentSort.dir = ["count", "lastDate", "firstDate"].includes(k) ? "desc" : "asc"; }
+    refreshTableView();
+  });
+  $$(".dialog-backdrop").forEach(b => b.addEventListener("click", e => { if (e.target === b) b.classList.remove("show"); }));
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") $$(".dialog-backdrop").forEach(b => b.classList.remove("show"));
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p" && $("#loginOverlay").style.display === "none") { e.preventDefault(); openPrintDialog(); }
+  });
+  render();
+}
+window.addEventListener("DOMContentLoaded", () => { initEvents(); initAuth(); });
 </script>
-
 </body>
 </html>
