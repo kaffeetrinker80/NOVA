@@ -124,6 +124,38 @@ tr.ablage-freigegeben td{background:var(--panel)}
 .chip .cnt{opacity:.65;font-weight:500;font-size:12px;margin-left:6px}
 .chip-legend{color:var(--muted);font-size:11.5px;margin-left:6px;cursor:help;border-bottom:1px dotted var(--line2)}
 
+/* ============ ZEITRAUM ============ */
+.periodrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-6px 0 14px}
+.periodrow .lbl{color:var(--muted);font-size:12px;margin-right:2px}
+.chip.small{padding:4px 12px;font-size:12.5px;font-weight:600}
+.chip.small.active{background:var(--tealSoft);color:var(--fg);border-color:var(--teal)}
+.period-custom{display:none;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.period-custom.show{display:inline-flex}
+.period-custom input[type=date],.periodrow select{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:4px 8px;font-size:12.5px}
+html[data-theme="dark"] .period-custom input[type=date]{color-scheme:dark}
+.period-info{color:var(--teal);font-size:12px;font-weight:650;margin-left:4px}
+
+/* ============ SCAN-IMPORT / WILLKOMMEN ============ */
+.scan-alert{display:none;margin:0 0 12px;padding:10px 13px;border:1px solid var(--teal);border-radius:10px;background:var(--tealSoft);align-items:center;gap:12px;flex-wrap:wrap}
+.scan-alert.show{display:flex}
+.scan-alert.warn{border-color:var(--amber);background:var(--amberSoft)}
+.scan-alert .scan-icon{font-size:19px;line-height:1}
+.scan-alert .scan-text{min-width:240px;flex:1}
+.scan-alert .scan-text b{display:block;font-size:13px}
+.scan-alert .scan-text span{display:block;color:var(--fg2);font-size:11.5px;margin-top:2px}
+.scan-alert .btn{white-space:nowrap}
+#scanState{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px}
+#scanState.ok{color:var(--greenFg)}#scanState.new{color:var(--teal);font-weight:650}#scanState.warn{color:var(--amberFg)}
+.welcome-steps{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px;counter-reset:ws}
+.welcome-steps li{counter-increment:ws;display:grid;grid-template-columns:30px 1fr;gap:2px 10px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.welcome-steps li::before{content:counter(ws);grid-row:span 2;width:26px;height:26px;border-radius:50%;background:var(--panel3);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.welcome-steps li.done::before{content:"✓";background:var(--teal);border-color:var(--teal);color:var(--tealFg)}
+.welcome-steps li span{color:var(--muted);font-size:12.5px}
+.file-list{display:grid;gap:5px;margin-top:6px}
+.file-list div{display:flex;gap:10px;justify-content:space-between;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:12.5px}
+.file-list .fmeta{color:var(--muted);white-space:nowrap}
+.empty .btn{margin-top:10px}
+
 /* ============ KPI ============ */
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:10px;margin:0 0 14px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow);position:relative;overflow:hidden}
@@ -333,7 +365,7 @@ footer .heart{color:var(--red)}
     <div id="homeZone" role="button" tabindex="0" title="Startansicht wiederherstellen: alle Filter zurücksetzen, Jahresauswertung, alle Jahrgänge">
       <img src="nova_logo_web.png" class="logo-mark" alt="NOVA" onerror="this.style.display='none'">
       <span class="title-block">
-        <h1>Prüfberichte-Viewer <span class="badge">V 1.2.13</span></h1>
+        <h1>Prüfberichte-Viewer <span class="badge">V 1.3.0</span></h1>
         <span class="sub" id="headerSub">Keine Daten geladen</span>
         <span class="home-hint">Klicken für Startansicht</span>
       </span>
@@ -358,11 +390,20 @@ footer .heart{color:var(--red)}
 
   <div class="folder-box noprint">
     <span>Lokaler Kundenordner:</span><strong id="folderName">nicht eingestellt</strong>
-    <span class="grow"></span><button class="btn small" id="btnFolder2">Ändern</button>
+    <span class="sub" id="scanState" title=""></span>
+    <span class="grow"></span>
+    <button class="btn small" id="btnScanCheck" title="Im Kundenordner unter AAuftragsabwicklung › Prüfberichte-Scan Import nach neuen Scanner-Dateien suchen und mit dem Bestand vergleichen">⟳ Auf neue Scans prüfen</button>
+    <button class="btn small" id="btnFolder2">Ändern</button>
   </div>
 
   <div class="banner" id="banner"></div>
   <div class="busybar noprint" id="busyBar"><span class="busy-spin"></span><span id="busyText">Daten werden verarbeitet …</span></div>
+
+  <div class="scan-alert noprint" id="scanAlert">
+    <span class="scan-icon" id="scanAlertIcon">⇩</span>
+    <div class="scan-text"><b id="scanAlertTitle"></b><span id="scanAlertSub"></span></div>
+    <button class="btn small primary" id="btnScanAlert"></button>
+  </div>
 
   <div class="ablage-alert noprint" id="ablageAlert">
     <span class="ablage-icon">⚠</span>
@@ -394,6 +435,21 @@ footer .heart{color:var(--red)}
   </div>
 
   <div class="chiprow noprint" id="yearChips"></div>
+  <div class="periodrow noprint" id="periodRow">
+    <span class="lbl">Zeitraum:</span>
+    <button class="chip small" data-period="">ganzer Jahrgang</button>
+    <button class="chip small" data-period="14">letzte 14 Tage</button>
+    <button class="chip small" data-period="28">letzte 4 Wochen</button>
+    <button class="chip small" data-period="91">letzte 3 Monate</button>
+    <button class="chip small" data-period="365">letzte 12 Monate</button>
+    <button class="chip small" data-period="custom">von – bis …</button>
+    <span class="period-custom" id="periodCustom"><input type="date" id="fFrom" aria-label="Zeitraum von"><span>bis</span><input type="date" id="fTo" aria-label="Zeitraum bis"></span>
+    <select id="fPeriodBasis" title="Welches Datum für den Zeitraum gilt">
+      <option value="probenahmedatum">nach Probenahmedatum</option>
+      <option value="datei_geaendert">nach Dateidatum (Eingang)</option>
+    </select>
+    <span class="period-info" id="periodInfo"></span>
+  </div>
 
   <div class="tabs noprint">
     <button class="tab active" data-view="jahr">Jahresauswertung</button>
@@ -464,7 +520,7 @@ footer .heart{color:var(--red)}
           </tr></thead>
           <tbody></tbody>
         </table>
-        <div class="empty" id="emptyState">Noch keine Viewer-JSON importiert.</div>
+        <div class="empty" id="emptyState"><span id="emptyText">Noch keine Viewer-JSON importiert.</span><br><button class="btn small" id="btnEmptySetup">Einrichtung öffnen</button></div>
       </div>
     </section>
   </section>
@@ -491,6 +547,14 @@ footer .heart{color:var(--red)}
     <h3 id="dialogTitle">Import</h3>
     <div class="dialog-body" id="dialogBody"></div>
     <div class="dialog-actions"><button class="btn primary" id="dialogClose">Schließen</button></div>
+  </div>
+</div>
+
+<div class="dialog-backdrop" id="actBackdrop">
+  <div class="dialog" role="dialog" aria-modal="true">
+    <h3 id="actTitle"></h3>
+    <div class="dialog-body" id="actBody"></div>
+    <div class="dialog-actions" id="actActions"></div>
   </div>
 </div>
 
@@ -553,7 +617,7 @@ footer .heart{color:var(--red)}
 <div id="globalDrop"><div class="gd-box">JSON hier ablegen<br><span class="sub">Import wird automatisch geöffnet</span></div></div>
 
 <footer class="noprint">
-  <span>Made with Love <span class="heart">&#10084;</span> &copy; &ndash; NOVA Prüfberichte-Viewer <span id="footVersion">V 1.2.13</span></span>
+  <span>Made with Love <span class="heart">&#10084;</span> &copy; &ndash; NOVA Prüfberichte-Viewer <span id="footVersion">V 1.3.0</span></span>
   <span class="grow"></span>
   <span>NOVA Praxis-Hygiene GmbH &middot; Depotstr. 5 1/2 &middot; 86153 Augsburg</span>
   <a id="footFeedback" href="mailto:cryptopower@outlook.de?subject=Feedback%20NOVA%20Pr%C3%BCfberichte-Viewer">Feedback senden</a>
@@ -566,7 +630,7 @@ footer .heart{color:var(--red)}
 <script>
 'use strict';
 /* ================= KONSTANTEN & STATE ================= */
-const APP_VERSION='1.2.13';
+const APP_VERSION='1.3.0';
 const APP_DB='nova-pruefberichte-viewer';
 const DB_VERSION=2;
 const STORE_REPORTS='reports', STORE_SETTINGS='settings';
@@ -730,6 +794,50 @@ function mergePair(oldR,newR){
 }
 
 /* ================= IMPORT ================= */
+/* Fachlicher Fingerabdruck eines Berichts. Damit wird erkannt, ob ein erneut
+   importierter Datensatz wirklich etwas Neues bringt. Lokale Felder
+   (Ablage-Freigaben im Viewer, Importhistorie) zählen bewusst nicht mit. */
+const FP_FIELDS=['berichtsnummer','labor','jahr','probenahmedatum','hausverwaltung','objekt','bereich','anlage_laut_bericht','untersuchungsart','umfang','parameter','befund','ueberschreitung','ueberschreitungen','legionellen_max','auftragsnummer','berichtsversion','relativer_pfad','quellpfade','datei_hashes','ablage_status','ablage_grund','pdf_dateiname'];
+function stableJson(v){if(Array.isArray(v))return '['+v.map(stableJson).join(',')+']';if(v&&typeof v==='object')return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stableJson(v[k])).join(',')+'}';return JSON.stringify(v??null);}
+function reportFingerprint(r){const o={};for(const k of FP_FIELDS){let v=r[k];if((k==='quellpfade'||k==='datei_hashes')&&Array.isArray(v))v=[...v].sort();o[k]=v??null;}return stableJson(o);}
+/* Führt Quellen mit einem Bestand zusammen, ohne etwas zu speichern.
+   Wird für den echten Import und für den Vorab-Vergleich mit dem
+   Scan-Import-Ordner verwendet. */
+function mergeSources(sources,base){
+  const summary={files:0,newCount:0,updated:0,skipped:0,invalid:0,conflicts:[],scanMeta:null};
+  const map=new Map(base.map(r=>[r.id,r]));
+  const touched=new Set();
+  for(const src of sources){
+    summary.files++;
+    try{
+      const payload=src.payload!==undefined?src.payload:JSON.parse(src.text);
+      const list=extractReports(payload);
+      if(!list){summary.invalid++;continue;}
+      const meta=extractScanMeta(payload);
+      if(meta&&meta.selection)summary.scanMeta=meta;
+      for(const raw of list){
+        const r=normalizeReport(raw);
+        if(!r.id){summary.invalid++;continue;}
+        touched.add(r.id);
+        if(!map.has(r.id)){map.set(r.id,r);continue;}
+        const m=mergePair(map.get(r.id),r);map.set(r.id,m.report);
+        if(m.conflict)summary.conflicts.push(m.conflict);
+      }
+    }catch(_){summary.invalid++;}
+  }
+  /* Gezählt wird gegen den Ausgangsbestand, nicht Schritt für Schritt –
+     mehrere Dateien mit demselben Bericht ergeben so keine Doppelzählung. */
+  const before=new Map(base.map(r=>[r.id,r])),changed=new Set();
+  for(const id of touched){
+    const o=before.get(id);
+    if(!o){summary.newCount++;continue;}
+    if(reportFingerprint(o)===reportFingerprint(map.get(id)))summary.skipped++;
+    else{summary.updated++;changed.add(id);}
+  }
+  const seen=new Set();
+  summary.conflicts=summary.conflicts.filter(c=>changed.has(c.id)&&!seen.has(c.id)&&seen.add(c.id));
+  return {map,summary};
+}
 function extractReports(payload){
   if(Array.isArray(payload))return payload;
   if(payload&&Array.isArray(payload.reports))return payload.reports;
@@ -746,40 +854,28 @@ function scanRuleText(meta=scanMeta){
 }
 let importing=false;
 async function importPayloads(sources){
-  if(importing){showBanner('Es läuft bereits ein Import. Bitte warten, bis er abgeschlossen ist.','warn');return;}
+  if(importing){showBanner('Es läuft bereits ein Import. Bitte warten, bis er abgeschlossen ist.','warn');return false;}
   importing=true;
   setBusy(true,'Import läuft – bitte nichts anderes anklicken …');
   try{
     await runImport(sources);
+    /* Importierte Dateien merken – der Scan-Import-Ordner erkennt sie dann als bekannt. */
+    const keys=sources.map(s=>s.key).filter(Boolean);
+    if(keys.length){const log=await loadImportLog();for(const k of keys)log[k]={checked:Date.now(),imported:true};await saveImportLog(log);}
+    return true;
   }catch(err){
     showBanner('Der Import ist fehlgeschlagen: '+esc(err&&err.message||String(err))+' Der zuletzt gespeicherte Bestand bleibt erhalten.','bad');
     await reloadFromDb();
+    return false;
   }finally{
     importing=false;setBusy(false);
   }
 }
 async function runImport(sources){
-  const summary={files:0,newCount:0,updated:0,skipped:0,invalid:0,conflicts:[],scanMeta:null};
   /* Auf einer Kopie arbeiten: schlägt das Speichern fehl, bleibt der bisherige
      Bestand im Fenster unverändert stehen statt halb ersetzt. */
-  const map=new Map(reports.map(r=>[r.id,r]));
-  for(const src of sources){
-    summary.files++;
-    try{
-      const payload=JSON.parse(src.text);
-      const list=extractReports(payload);
-      if(!list){summary.invalid++;continue;}
-      const meta=extractScanMeta(payload);
-      if(meta&&meta.selection){scanMeta=meta;summary.scanMeta=meta;}
-      for(const raw of list){
-        const r=normalizeReport(raw);
-        if(!r.id){summary.invalid++;continue;}
-        if(!map.has(r.id)){map.set(r.id,r);summary.newCount++;}
-        else{const m=mergePair(map.get(r.id),r);map.set(r.id,m.report);
-          if(m.action==='skip')summary.skipped++;else{summary.updated++;if(m.conflict)summary.conflicts.push(m.conflict);}}
-      }
-    }catch(_){summary.invalid++;}
-  }
+  const {map,summary}=mergeSources(sources,reports);
+  if(summary.scanMeta)scanMeta=summary.scanMeta;
   const merged=[...map.values()];
   setBusy(true,`Import läuft – ${de(merged.length)} Berichte werden gespeichert …`);
   await requestPersistentStorage();
@@ -808,7 +904,7 @@ async function runImport(sources){
   const cHtml=summary.conflicts.length?`<details style="margin-top:10px"><summary>${summary.conflicts.length} geänderte Berichte anzeigen</summary>${summary.conflicts.slice(0,80).map(c=>`<div class="conflict"><b>${esc(c.number||c.id)}</b><br><span class="muted">Version ${c.oldVersion} → ${c.newVersion}; neuer Dateiinhalt wurde übernommen beziehungsweise zusammengeführt.</span></div>`).join('')}</details>`:'';
   const m=summary.scanMeta||scanMeta;
   const mHtml=m?.selection?`<div class="divider"></div><div class="subhead" style="margin-top:0">Scanner / Erfassungsregel</div><div class="help-def"><b>Quelle</b><span>${esc(m.source?.application||'Scanner')} ${m.source?.version?'V '+esc(m.source.version):''}</span><b>Jahrgänge</b><span>${esc((m.scan?.selected_years||[]).join(', ')||'nicht angegeben')}</span><b>Regel</b><span>${esc(scanRuleText(m)||'keine Regelmetadaten')}</span></div>`:'';
-  showDialog('Import abgeschlossen',`<div class="import-grid"><span>Quellen</span><b>${summary.files}</b><span>Neu hinzugefügt</span><b>${summary.newCount}</b><span>Aktualisiert / neue Dateivariante</span><b>${summary.updated}</b><span>Identisch übersprungen</span><b>${summary.skipped}</b><span>Ungültige Einträge/Quellen</span><b>${summary.invalid}</b></div>${mHtml}${cHtml}`);
+  showDialog('Import abgeschlossen',`<div class="import-grid"><span>Quellen</span><b>${summary.files}</b><span>Neu hinzugefügt</span><b>${summary.newCount}</b><span>Geändert / neue Dateivariante</span><b>${summary.updated}</b><span>Unverändert (bereits vorhanden)</span><b>${summary.skipped}</b><span>Ungültige Einträge/Quellen</span><b>${summary.invalid}</b></div>${mHtml}${cHtml}`);
 }
 
 /* ---- Import-Fenster mit Drag & Drop ---- */
@@ -841,7 +937,7 @@ $('#importCancel').onclick=closeImportDialog;
 $('#importBackdrop').onclick=e=>{if(e.target===$('#importBackdrop'))closeImportDialog();};
 $('#importRun').onclick=async()=>{
   const sources=[];
-  for(const f of pendingFiles)sources.push({name:f.name,text:await f.text()});
+  for(const f of pendingFiles)sources.push({name:f.name,text:await f.text(),key:`${f.name}|${f.size}|${f.lastModified}`});
   const paste=$('#pasteArea').value.trim();
   if(paste)sources.push({name:'Eingefügter Text',text:paste});
   if(!sources.length){$('#importState').textContent='Bitte Dateien hineinziehen oder JSON einfügen.';return;}
@@ -863,8 +959,10 @@ window.addEventListener('drop',e=>{
 /* ================= KUNDENORDNER & PDF ================= */
 async function chooseFolder(){
   if(!('showDirectoryPicker' in window)){showBanner('Dieser Browser unterstützt die Ordnerauswahl nicht. Bitte den Viewer in aktuellem Edge oder Chrome über GitHub Pages beziehungsweise localhost öffnen.','warn');return;}
-  try{const h=await window.showDirectoryPicker({mode:'read'});directoryHandle=h;await dbPut(STORE_SETTINGS,h,'directoryHandle');updateFolderUi();showBanner(`Kundenordner „${esc(h.name)}“ wurde gespeichert.`,'ok');}
-  catch(err){if(err.name!=='AbortError')showBanner('Der Kundenordner konnte nicht gespeichert werden: '+esc(err.message),'bad');}
+  try{const h=await window.showDirectoryPicker({mode:'read'});directoryHandle=h;await dbPut(STORE_SETTINGS,h,'directoryHandle');updateFolderUi();showBanner(`Kundenordner „${esc(h.name)}“ wurde gespeichert.`,'ok');
+    await checkScanImport({interactive:true,autoImport:!reports.length});
+    return true;}
+  catch(err){if(err.name!=='AbortError')showBanner('Der Kundenordner konnte nicht gespeichert werden: '+esc(err.message),'bad');return false;}
 }
 async function ensureFolderPermission(){if(!directoryHandle)return false;const o={mode:'read'};if(await directoryHandle.queryPermission(o)==='granted')return true;return await directoryHandle.requestPermission(o)==='granted';}
 async function fileFromRelativePath(path){
@@ -883,6 +981,257 @@ async function openPdf(id){
   showBanner(`PDF nicht gefunden. Erwartet wurde einer der relativen Pfade:<br><code>${paths.map(esc).join('</code><br><code>')}</code>`,'bad');
 }
 function updateFolderUi(){const n=directoryHandle?.name||'nicht eingestellt';$('#folderName').textContent=n;$('#folderMini').textContent=directoryHandle?`Kundenordner: ${n}`:'Kundenordner nicht gewählt';$('#folderDot').classList.toggle('ok',!!directoryHandle);}
+
+/* ================= SCAN-IMPORT-ORDNER ================= */
+/* Der Scanner legt seine Viewer-JSONs im Kundenordner unter
+   AAuftragsabwicklung › Prüfberichte-Scan Import ab. Der Viewer liest dort
+   nur – er vergleicht die Dateien mit dem Bestand und bietet neue Stände
+   zum Import an. Bereits geprüfte Dateien merkt er sich (Name, Größe,
+   Änderungszeit), damit nicht bei jedem Start alles neu gelesen wird. */
+const SCAN_PARENT='aauftragsabwicklung';
+const SCAN_DIR_PREFIX=['pruefberichte-scan import','pruefberichte scan import','pruefberichte-scan-import'];
+const SCAN_PATH_TEXT='Kunden › AAuftragsabwicklung › Prüfberichte-Scan Import';
+let scanState={status:'idle'};
+let scanCheckRunning=false,lastScanCheck=0;
+const nameKey=s=>String(s||'').normalize('NFC').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/_/g,' ').replace(/\s+/g,' ').trim();
+const fmtStamp=ms=>ms?new Date(ms).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+async function loadImportLog(){try{return (await dbGet(STORE_SETTINGS,'scanImportLog'))||{};}catch(_){return {};}}
+async function saveImportLog(log){
+  /* Nur die jüngsten 300 Einträge behalten. */
+  const e=Object.entries(log).sort((a,b)=>(b[1].checked||0)-(a[1].checked||0)).slice(0,300);
+  try{await dbPut(STORE_SETTINGS,Object.fromEntries(e),'scanImportLog');}catch(_){}
+}
+async function folderPermission(interactive){
+  if(!directoryHandle)return 'none';
+  const o={mode:'read'};
+  try{
+    let p=await directoryHandle.queryPermission(o);
+    if(p==='granted')return 'granted';
+    if(!interactive)return 'prompt';
+    p=await directoryHandle.requestPermission(o);
+    return p==='granted'?'granted':'denied';
+  }catch(_){return interactive?'denied':'prompt';}
+}
+async function findScanImportDir(){
+  let parent=null;
+  for await(const [name,h] of directoryHandle.entries())if(h.kind==='directory'&&nameKey(name)===SCAN_PARENT){parent=h;break;}
+  if(!parent)return {error:'parent'};
+  let best=null,bestExact=false;
+  for await(const [name,h] of parent.entries()){
+    if(h.kind!=='directory')continue;
+    const k=nameKey(name);
+    if(!SCAN_DIR_PREFIX.some(p=>k.startsWith(p)))continue;
+    const exact=SCAN_DIR_PREFIX.includes(k);
+    if(!best||(exact&&!bestExact)){best=h;bestExact=exact;}
+  }
+  return best?{dir:best}:{error:'import'};
+}
+async function listScanJsons(dir,prefix='',depth=0,out=[]){
+  for await(const [name,h] of dir.entries()){
+    if(h.kind==='file'&&/\.json$/i.test(name)){
+      const f=await h.getFile();
+      if(f.size>0)out.push({name,path:prefix+name,file:f,size:f.size,lastModified:f.lastModified,key:`${name}|${f.size}|${f.lastModified}`});
+    }else if(h.kind==='directory'&&depth<1&&!/cache/i.test(name)){
+      await listScanJsons(h,prefix+name+'/',depth+1,out);
+    }
+  }
+  return out;
+}
+function setScanState(st){scanState=st;renderScanUi();}
+function renderScanUi(){
+  const st=scanState,el=$('#scanState'),al=$('#scanAlert');
+  let txt='',cls='',tip='';
+  let alert=null;
+  switch(st.status){
+    case 'nofolder':txt='Scan-Import: Kundenordner nicht gewählt';break;
+    case 'permission':txt='Scan-Import: Freigabe nötig';cls='warn';
+      alert={warn:false,icon:'🔓',title:'Kundenordner für diese Sitzung freigeben',sub:`Dann prüft der Viewer, ob in ${SCAN_PATH_TEXT} neuere Scans liegen als im Bestand.`,btn:'Freigeben & prüfen'};break;
+    case 'checking':txt='Scan-Import wird geprüft …';break;
+    case 'current':txt=`Scan-Import aktuell ✓${st.newest?' · '+st.newest.name+' ('+fmtStamp(st.newest.lastModified)+')':''}`;cls='ok';tip=`Zuletzt geprüft: ${fmtStamp(st.at||Date.now())}`;break;
+    case 'new':{const s=st.pending.summary;txt='Neuer Scan-Stand verfügbar';cls='new';
+      alert={warn:false,icon:'⇩',title:`Neuer Scan-Stand gefunden: ${de(s.newCount)} neue und ${de(s.updated)} geänderte Prüfberichte`,sub:`${st.pending.infos.length} Datei${st.pending.infos.length===1?'':'en'} in ${SCAN_PATH_TEXT} – zuletzt ${st.pending.infos.at(-1).name} vom ${fmtStamp(st.pending.infos.at(-1).lastModified)}`,btn:'Ansehen & importieren'};break;}
+    case 'nofiles':txt='Scan-Import: noch keine Scanner-Dateien im Ordner';cls='warn';break;
+    case 'notfound':txt='Scan-Import-Ordner nicht gefunden';cls='warn';
+      alert={warn:true,icon:'⚠',title:'Scan-Import-Ordner nicht gefunden',sub:st.which==='parent'?`Im gewählten Kundenordner „${directoryHandle?.name||''}“ gibt es keinen Ordner „AAuftragsabwicklung“. Ist wirklich der Ordner „Kunden“ gewählt?`:`In „AAuftragsabwicklung“ gibt es keinen Ordner, der mit „Prüfberichte-Scan Import“ beginnt.`,btn:'Erneut prüfen'};break;
+    case 'error':txt='Scan-Import: Prüfung fehlgeschlagen';cls='warn';tip=st.message||'';break;
+  }
+  el.textContent=txt;el.className='sub'+(cls?' '+cls:'');el.title=tip||txt;
+  al.classList.toggle('show',!!alert);
+  if(alert){
+    al.classList.toggle('warn',!!alert.warn);
+    $('#scanAlertIcon').textContent=alert.icon;$('#scanAlertTitle').textContent=alert.title;$('#scanAlertSub').textContent=alert.sub;$('#btnScanAlert').textContent=alert.btn;
+  }
+}
+async function checkScanImport({interactive=false,autoImport=false,modalOnNew=false}={}){
+  if(scanCheckRunning||busy||importing)return;
+  if(!directoryHandle){setScanState({status:'nofolder'});if(interactive)openWelcome();return;}
+  const perm=await folderPermission(interactive);
+  if(perm!=='granted'){
+    setScanState({status:'permission'});
+    if(interactive)showBanner('Ohne Lesezugriff auf den Kundenordner kann nicht nach neuen Scans gesucht werden.','warn');
+    return;
+  }
+  scanCheckRunning=true;lastScanCheck=Date.now();
+  if(interactive)setBusy(true,'Suche nach neuen Scans im Kundenordner …');else setScanState({status:'checking'});
+  try{
+    const found=await findScanImportDir();
+    if(found.error){
+      setScanState({status:'notfound',which:found.error});
+      if(interactive)showDialog('Scan-Import-Ordner nicht gefunden',`<div class="sub">Gesucht wird im gewählten Kundenordner <b>${esc(directoryHandle.name)}</b> nach:</div><code class="help-path">${esc(SCAN_PATH_TEXT)}</code>
+        <div class="help-note">${found.error==='parent'?'Der Ordner „AAuftragsabwicklung“ fehlt. Bitte prüfen, ob als Kundenordner wirklich „Kunden“ gewählt ist (oben „Ändern“).':'In „AAuftragsabwicklung“ gibt es keinen Ordner, dessen Name mit „Prüfberichte-Scan Import“ beginnt.'}</div>`);
+      return;
+    }
+    const files=(await listScanJsons(found.dir)).sort((a,b)=>a.lastModified-b.lastModified);
+    if(!files.length){
+      setScanState({status:'nofiles'});
+      if(interactive)showDialog('Keine Scanner-Dateien gefunden',`<div class="sub">Im Ordner <b>${esc(found.dir.name)}</b> liegt noch keine JSON-Datei des Scanners.</div><div class="help-note tip">Im Scanner „Exportieren › Viewer-JSON“ wählen und als Speicherort diesen Ordner nehmen.</div>`);
+      return;
+    }
+    const log=await loadImportLog();
+    const empty=!reports.length;
+    const newest=files.at(-1);
+    const unknown=files.filter(f=>empty||!log[f.key]);
+    const sources=[],infos=[];
+    for(const f of unknown){
+      let payload=null;
+      try{payload=JSON.parse(await f.file.text());}catch(_){}
+      const list=payload?extractReports(payload):null;
+      if(!list){log[f.key]={checked:Date.now(),viewer:false};continue;}
+      sources.push({name:f.name,payload,key:f.key});infos.push({name:f.path,lastModified:f.lastModified,size:f.size,count:list.length});
+    }
+    if(!sources.length){
+      await saveImportLog(log);
+      setScanState({status:'current',newest,at:Date.now()});
+      if(interactive)showBanner(`✓ Der Bestand ist aktuell. Neueste Scanner-Datei: <b>${esc(newest.name)}</b> vom ${esc(fmtStamp(newest.lastModified))}.`,'ok');
+      return;
+    }
+    const {summary}=mergeSources(sources,reports);
+    if(!summary.newCount&&!summary.updated){
+      for(const s of sources)log[s.key]={checked:Date.now(),viewer:true,current:true};
+      await saveImportLog(log);
+      setScanState({status:'current',newest,at:Date.now()});
+      if(interactive)showBanner(`✓ Der Bestand ist aktuell – ${sources.length===1?'die Datei':'die '+sources.length+' Dateien'} im Scan-Import-Ordner ${sources.length===1?'bringt':'bringen'} nichts Neues.`,'ok');
+      return;
+    }
+    const pending={sources,infos,summary,dirName:found.dir.name};
+    setScanState({status:'new',pending,newest});
+    if(autoImport){scanCheckRunning=false;if(interactive)setBusy(false);await importPending(pending);}
+    else if(interactive||modalOnNew)openScanModal(pending);
+  }catch(err){
+    setScanState({status:'error',message:String(err&&err.message||err)});
+    if(interactive)showBanner('Der Scan-Import-Ordner konnte nicht gelesen werden: '+esc(err&&err.message||String(err)),'bad');
+  }finally{
+    scanCheckRunning=false;
+    if(interactive&&!importing)setBusy(false);
+  }
+}
+async function importPending(pending){
+  closeAct();
+  const ok=await importPayloads(pending.sources);
+  if(ok){
+    const newest=pending.infos.at(-1);
+    setScanState({status:'current',newest:{name:newest.name.split('/').at(-1),lastModified:newest.lastModified},at:Date.now()});
+  }
+}
+
+/* ---- Dialog mit eigenen Schaltflächen ---- */
+function showAct(title,html,buttons){
+  $('#actTitle').textContent=title;$('#actBody').innerHTML=html;
+  const box=$('#actActions');box.innerHTML='';
+  for(const b of buttons){const el=document.createElement('button');el.className='btn'+(b.primary?' primary':'');el.textContent=b.label;el.onclick=b.onClick||closeAct;box.appendChild(el);}
+  $('#actBackdrop').classList.add('show');
+  setTimeout(()=>box.querySelector('.primary')?.focus(),30);
+}
+function closeAct(){$('#actBackdrop').classList.remove('show');}
+$('#actBackdrop').onclick=e=>{if(e.target===$('#actBackdrop'))closeAct();};
+
+function openScanModal(pending){
+  const s=pending.summary;
+  const files=pending.infos.slice().reverse().map(f=>`<div><span>${esc(f.name)}</span><span class="fmeta">${esc(fmtStamp(f.lastModified))} · ${de(f.count)} Berichte</span></div>`).join('');
+  showAct('Neuer Scan-Stand gefunden',`
+    <div class="sub" style="margin-bottom:10px">Im Ordner <b>${esc(pending.dirName)}</b> liegen Scanner-Dateien, die neuer sind als der Bestand im Viewer. Ergebnis des Vergleichs:</div>
+    <div class="import-grid"><span>Neue Prüfberichte</span><b>${de(s.newCount)}</b><span>Geänderte Prüfberichte (z. B. neue Dateivariante, Ablage, Befund)</span><b>${de(s.updated)}</b><span>Bereits identisch im Bestand</span><b>${de(s.skipped)}</b></div>
+    <div class="divider"></div>
+    <div class="subhead" style="margin-top:0">Neue bzw. noch nicht übernommene Dateien</div>
+    <div class="file-list">${files}</div>
+    <div class="help-note tip">Der Import führt zusammen – vorhandene Berichte und deine Ablage-Bestätigungen bleiben erhalten.</div>`,
+    [{label:'Später'},{label:'Jetzt importieren',primary:true,onClick:()=>importPending(pending)}]);
+}
+
+async function openWelcome(){
+  const hasFolder=!!directoryHandle;
+  let perm='none';
+  if(hasFolder){try{perm=await directoryHandle.queryPermission({mode:'read'});}catch(_){perm='prompt';}}
+  const folderLine=!hasFolder?'Den OneDrive-Ordner <i>Kunden</i> einmal auswählen. Die Auswahl bleibt gespeichert – auch nach dem Schließen des Browsers.'
+    :perm==='granted'?`Gewählt: <b>${esc(directoryHandle.name)}</b> – Lesezugriff ist erteilt.`
+    :`Gewählt: <b>${esc(directoryHandle.name)}</b> – der Browser fragt nach dem Klick einmal nach dem Lesezugriff.`;
+  showAct('Willkommen – Viewer einrichten',`
+    <div class="sub">Im Viewer sind noch keine Prüfberichte gespeichert. So bist du in einer Minute startklar:</div>
+    <ol class="welcome-steps">
+      <li class="${hasFolder&&perm==='granted'?'done':''}"><b>Kundenordner freigeben</b><span>${folderLine}</span></li>
+      <li><b>Neueste Scans automatisch laden</b><span>Der Viewer sucht unter <i>${esc(SCAN_PATH_TEXT)}</i> nach den Viewer-JSONs des Scanners, vergleicht sie und importiert sie.</span></li>
+      <li><b>Auswerten</b><span>Jahrgang oder Zeitraum wählen (z. B. „letzte 4 Wochen“), filtern, PDFs direkt öffnen, drucken.</span></li>
+    </ol>
+    <div class="help-note tip">Liegt die JSON woanders, geht es auch manuell über „JSON importieren / mergen“ oder per Drag &amp; Drop ins Fenster.</div>`,
+    [{label:'JSON manuell importieren',onClick:()=>{closeAct();openImportDialog();}},
+     {label:'Später'},
+     {label:hasFolder?'Freigeben & Scans laden':'Kundenordner wählen & Scans laden',primary:true,onClick:async()=>{
+        closeAct();
+        if(!directoryHandle){await chooseFolder();return;}
+        await checkScanImport({interactive:true,autoImport:!reports.length});
+      }}]);
+}
+
+/* ================= ZEITRAUM ================= */
+/* Ergänzt die Jahrgangs-Chips: kurze Rückblicke (14 Tage, 4 Wochen …) oder
+   ein freier Zeitraum. Ein aktiver Zeitraum ersetzt die Jahresauswahl. */
+let periodMode='';
+const DAY=86400000;
+function startOfDay(d){const x=new Date(d);x.setHours(0,0,0,0);return x.getTime();}
+function dateMs(v){
+  if(!v)return null;const s=String(v);
+  const m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(m)return new Date(Number(m[1]),Number(m[2])-1,Number(m[3])).getTime();
+  const t=Date.parse(s);return Number.isFinite(t)?t:null;
+}
+function periodRange(){
+  if(!periodMode)return null;
+  const basis=$('#fPeriodBasis').value||'probenahmedatum';
+  const today=startOfDay(Date.now());
+  if(periodMode==='custom'){
+    const f=$('#fFrom').value,t=$('#fTo').value;
+    if(!f&&!t)return null;
+    const from=f?dateMs(f):-Infinity,to=t?dateMs(t)+DAY-1:Infinity;
+    const label=f&&t?`${dateDe(f)} – ${dateDe(t)}`:f?`ab ${dateDe(f)}`:`bis ${dateDe(t)}`;
+    return {from,to,basis,label};
+  }
+  const n=Number(periodMode);
+  const from=today-(n-1)*DAY;
+  const names={14:'letzte 14 Tage',28:'letzte 4 Wochen',91:'letzte 3 Monate',365:'letzte 12 Monate'};
+  return {from,to:today+DAY-1,basis,label:`${names[n]||'letzte '+n+' Tage'} (${new Date(from).toLocaleDateString('de-DE')} – heute)`};
+}
+function inPeriod(r,pr){const t=dateMs(r[pr.basis]);return t!=null&&t>=pr.from&&t<=pr.to;}
+function periodLabel(){const pr=periodRange();if(!pr)return '';return `${pr.label}${pr.basis==='datei_geaendert'?' · nach Dateidatum':''}`;}
+function setPeriod(mode){
+  periodMode=mode;
+  if(mode)$('#fYear').value='';
+  if(mode==='custom'&&!$('#fFrom').value&&!$('#fTo').value){
+    const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    $('#fTo').value=iso(new Date());$('#fFrom').value=iso(new Date(Date.now()-27*DAY));
+  }
+  render();
+}
+function renderPeriodRow(){
+  $$('#periodRow [data-period]').forEach(c=>c.classList.toggle('active',c.dataset.period===periodMode));
+  $('#periodCustom').classList.toggle('show',periodMode==='custom');
+  const hasFileDates=reports.some(r=>r.datei_geaendert);
+  $('#fPeriodBasis').classList.toggle('hidden',!hasFileDates);
+  if(!hasFileDates)$('#fPeriodBasis').value='probenahmedatum';
+  const pr=periodRange();
+  $('#periodInfo').textContent=pr?`${de(filteredReports().length)} Berichte · ${pr.label.replace(/^.*\((.*)\)$/,'$1')}`:'';
+}
+$$('#periodRow [data-period]').forEach(c=>c.onclick=()=>setPeriod(c.dataset.period===periodMode&&c.dataset.period?'':c.dataset.period));
+$('#fFrom').onchange=render;$('#fTo').onchange=render;$('#fPeriodBasis').onchange=render;
 
 /* ================= FILTER ================= */
 function unique(attr,source=reports){return [...new Set(source.flatMap(r=>{const v=r[attr];return Array.isArray(v)?v:[v];}).filter(v=>v!==''&&v!==null&&v!==undefined))].sort((a,b)=>String(a).localeCompare(String(b),'de',{numeric:true}));}
@@ -910,7 +1259,11 @@ function baseFiltered(){
       :r.ablage_status===ablage))&&
     (!q||[r.berichtsnummer,r.auftragsnummer,r.hausverwaltung,r.objekt,r.bereich,r.anlage_laut_bericht,r.untersuchungsart,r.befund,r.ablage_status,r.ablage_grund,r.pdf_dateiname,...(r.parameter||[])].join(' ').toLowerCase().includes(q)));
 }
-function filteredReports(){const y=$('#fYear').value;return baseFiltered().filter(r=>!y||String(r.jahr)===y);}
+function filteredReports(){
+  const pr=periodRange();
+  if(pr)return baseFiltered().filter(r=>inPeriod(r,pr));
+  const y=$('#fYear').value;return baseFiltered().filter(r=>!y||String(r.jahr)===y);
+}
 
 /* ================= ABLAGE-FREIGABEN IM VIEWER ================= */
 /* Die Freigaben liegen bewusst getrennt von den Berichten. So überleben sie
@@ -1018,6 +1371,7 @@ function renderAblageAlert(){
   $('#ablageAlertSub').textContent=`${parts.join(' · ')} · Klick zeigt nur diese Berichte – unabhängig von den aktuell gesetzten Filtern.`;
 }
 function showAblageProblems(){
+  periodMode='';
   for(const sel of ['#fHv','#fObj','#fArea','#fType','#fScope','#fResult','#fParam','#fSearch'])$(sel).value='';
   $('#fYear').value='';
   $('#fAblage').value='__auffaellig__';
@@ -1127,12 +1481,13 @@ function renderYearChips(){
   const base=baseFiltered();
   const years=[...new Set(base.map(r=>r.jahr).filter(Boolean))].sort((a,b)=>b-a);
   const cur=currentYear();
+  const per=!!periodRange();
   const cnt=rows=>new Set(rows.map(reportKey)).size;
   const tip=`Prüfberichte in der Auswertung – ${DEFS.reports}`;
-  const chips=[`<button class="chip ${cur?'':'active'}" data-year="" title="${esc(tip)}">Alle Jahre<span class="cnt">${de(cnt(base))}</span></button>`]
-    .concat(years.map(y=>`<button class="chip ${String(y)===cur?'active':''}" data-year="${y}" title="${esc(tip)}">${y}<span class="cnt">${de(cnt(base.filter(r=>r.jahr===y)))}</span></button>`));
+  const chips=[`<button class="chip ${cur||per?'':'active'}" data-year="" title="${esc(tip)}">Alle Jahre<span class="cnt">${de(cnt(base))}</span></button>`]
+    .concat(years.map(y=>`<button class="chip ${String(y)===cur&&!per?'active':''}" data-year="${y}" title="${esc(tip)}">${y}<span class="cnt">${de(cnt(base.filter(r=>r.jahr===y)))}</span></button>`));
   $('#yearChips').innerHTML=chips.join('')+`<span class="chip-legend" title="${esc(tip)}">Prüfberichte je Jahrgang</span>`;
-  $$('#yearChips .chip').forEach(c=>c.onclick=()=>{$('#fYear').value=c.dataset.year;render();});
+  $$('#yearChips .chip').forEach(c=>c.onclick=()=>{periodMode='';$('#fYear').value=c.dataset.year;render();});
 }
 function deltaHtml(now,prev,invert=false){
   if(prev==null||prev===0)return '';
@@ -1345,6 +1700,7 @@ function render(){
   safeStep('Ablagefreigaben',()=>{pruneSelection();applyAblageFreigaben();});
   safeStep('Ablagehinweis',()=>renderAblageAlert());
   safeStep('Jahrgangsauswahl',()=>renderYearChips());
+  safeStep('Zeitraum',()=>renderPeriodRow());
   let rows=[],ev=[];
   safeStep('Filterung',()=>{rows=filteredReports();ev=rows;});
   safeStep('Kennzahlen',()=>renderKpis(ev,rows));
@@ -1362,6 +1718,8 @@ function render(){
   $('#headerSub').textContent=reports.length?`${de(reports.length)} geprüfte Prüfberichte${scanRuleText()?' · Erfassungsregel ✓':''}`:'Keine Daten geladen';
   $('#headerSub').title=scanRuleText()||'';
   $('#btnExport').disabled=!reports.length;$('#btnClear').disabled=!reports.length;
+  $('#emptyText').textContent=reports.length?'Keine Prüfberichte für die aktuelle Auswahl.':'Noch keine Viewer-JSON importiert.';
+  $('#btnEmptySetup').classList.toggle('hidden',!!reports.length);
 }
 function refreshAll(selectNewest=false){
   refreshFilterOptions();
@@ -1383,10 +1741,11 @@ function exportPayload(){
 function downloadJson(){const blob=new Blob([JSON.stringify(exportPayload(),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`Pruefberichte_Gesamtbestand_${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
 async function clearData(){
   if(!confirm('Den gesamten lokal im Viewer gespeicherten Prüfberichtbestand löschen? Die Original-PDFs bleiben selbstverständlich erhalten.'))return;
-  await dbDeleteAll(STORE_REPORTS);localStorage.removeItem(FALLBACK_KEY);reports=[];scanMeta=null;await dbPut(STORE_SETTINGS,null,'scanMeta');refreshAll();announceChange();
+  await dbDeleteAll(STORE_REPORTS);localStorage.removeItem(FALLBACK_KEY);reports=[];scanMeta=null;await dbPut(STORE_SETTINGS,null,'scanMeta');await dbPut(STORE_SETTINGS,{},'scanImportLog');refreshAll();announceChange();
   showBanner('Der lokale Viewer-Datenbestand wurde gelöscht.','ok');
+  setScanState({status:directoryHandle?'idle':'nofolder'});openWelcome();
 }
-function resetFilters(){for(const s of ['#fYear','#fHv','#fObj','#fArea','#fType','#fScope','#fResult','#fParam','#fAblage','#fSearch'])$(s).value='';updateSearchBox();refreshFilterOptions();render();}
+function resetFilters(){periodMode='';for(const s of ['#fYear','#fHv','#fObj','#fArea','#fType','#fScope','#fResult','#fParam','#fAblage','#fSearch'])$(s).value='';updateSearchBox();refreshFilterOptions();render();}
 
 /* ================= DRUCK / BERICHTE ================= */
 function activeFilterText(){
@@ -1397,11 +1756,11 @@ function activeFilterText(){
   return parts.join(' · ');
 }
 function pHead(title,sub,withLogo){
-  const y=currentYear();
+  const y=currentYear(),per=periodLabel();
   return `<div class="p-head">
     ${withLogo?'<img src="nova_logo.png" alt="NOVA Praxis-Hygiene GmbH" onerror="this.style.display=\'none\'">':''}
     <div><div class="p-title">${esc(title)}</div><div class="p-sub">${esc(sub||'')}</div></div>
-    <div class="p-meta">NOVA Praxis-Hygiene GmbH<br>Depotstr. 5 1/2, 86153 Augsburg<br>Stand: ${new Date().toLocaleDateString('de-DE')}${y?`<br>Berichtsjahr ${esc(y)}`:'<br>alle Jahrgänge'}</div>
+    <div class="p-meta">NOVA Praxis-Hygiene GmbH<br>Depotstr. 5 1/2, 86153 Augsburg<br>Stand: ${new Date().toLocaleDateString('de-DE')}${per?`<br>Zeitraum: ${esc(per)}`:y?`<br>Berichtsjahr ${esc(y)}`:'<br>alle Jahrgänge'}</div>
   </div>`;
 }
 function pZaehlweise(){
@@ -1520,7 +1879,7 @@ function buildReport(mode){
   setPageOrientation($('#optLandscape').checked);
 
   if(mode==='year-intern'||mode==='year-hv'){
-    const title=`Jahresauswertung Trinkwasseruntersuchungen${y?' '+y:''}`;
+    const title=periodRange()?'Auswertung Trinkwasseruntersuchungen':`Jahresauswertung Trinkwasseruntersuchungen${y?' '+y:''}`;
     html+=pHead(title,titleExtra||filterInfo||'Gesamtbestand',withLogo);
     html+=pKpis(s,hvMode,extra);
     if(filterInfo&&titleExtra)html+=`<div class="p-note">Auswahl: ${esc(filterInfo)}</div>`;
@@ -1558,7 +1917,7 @@ function buildReport(mode){
 }
 function openPrintDialog(){
   const rows=filteredReports();
-  $('#printPreviewInfo').textContent=`Aktuelle Auswahl: ${de(rows.length)} Berichte${currentYear()?', Jahr '+currentYear():', alle Jahrgänge'}${activeFilterText()?' · '+activeFilterText():''}`;
+  $('#printPreviewInfo').textContent=`Aktuelle Auswahl: ${de(rows.length)} Berichte${periodLabel()?', Zeitraum '+periodLabel():currentYear()?', Jahr '+currentYear():', alle Jahrgänge'}${activeFilterText()?' · '+activeFilterText():''}`;
   $('#printBackdrop').classList.add('show');
 }
 $$('#printModes .optcard').forEach(c=>c.onclick=()=>{
@@ -1590,6 +1949,9 @@ $('#btnTheme').onclick=()=>applyTheme(document.documentElement.dataset.theme==='
 $('#btnImport').onclick=openImportDialog;
 $('#btnExport').onclick=downloadJson;
 $('#btnFolder').onclick=chooseFolder;$('#btnFolder2').onclick=chooseFolder;
+$('#btnScanCheck').onclick=()=>checkScanImport({interactive:true,autoImport:!reports.length});
+$('#btnScanAlert').onclick=()=>{if(scanState.status==='new')openScanModal(scanState.pending);else checkScanImport({interactive:true,autoImport:!reports.length});};
+$('#btnEmptySetup').onclick=()=>openWelcome();
 $('#btnPrint').onclick=openPrintDialog;
 $('#btnClear').onclick=clearData;
 $('#btnReset').onclick=resetFilters;
@@ -1622,7 +1984,7 @@ $$('.tab').forEach(t=>t.onclick=()=>{
   checkConsistency();
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){['#dialogBackdrop','#importBackdrop','#printBackdrop'].forEach(s=>$(s).classList.remove('show'));}
+  if(e.key==='Escape'){['#dialogBackdrop','#importBackdrop','#printBackdrop','#actBackdrop'].forEach(s=>$(s).classList.remove('show'));}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='p'){e.preventDefault();openPrintDialog();}
 });
 
@@ -1637,6 +1999,15 @@ function helpHtml(){return `
   <li><b>Auswerten, öffnen, drucken</b>
     <span>Filtern, Jahr wählen, in der Berichtsliste auf den Dateinamen klicken – das PDF öffnet sich direkt aus OneDrive. Über „Bericht drucken …“ entstehen fertige Auswertungen.</span></li>
 </ol>
+
+<div class="divider"></div>
+<div class="subhead" style="margin-top:0">Neue Scans automatisch erkennen</div>
+<div class="sub">Ist der Kundenordner freigegeben, schaut der Viewer beim Start in <i>${esc(SCAN_PATH_TEXT)}</i> nach den JSON-Dateien des Scanners und vergleicht sie mit dem Bestand. Gibt es neue oder geänderte Prüfberichte, erscheint ein Hinweis mit „Jetzt importieren“. „⟳ Auf neue Scans prüfen“ in der Ordnerzeile startet die Prüfung jederzeit von Hand.</div>
+<div class="help-note tip">Chrome/Edge fragen nach einem Neustart des Browsers meist einmal nach dem Lesezugriff. Dann oben auf „Freigeben &amp; prüfen“ klicken. Mit „Bei jedem Besuch zulassen“ entfällt die Rückfrage.</div>
+
+<div class="divider"></div>
+<div class="subhead" style="margin-top:0">Zeitraum statt Jahrgang</div>
+<div class="sub">Unter den Jahrgangs-Chips lässt sich ein Zeitraum wählen: letzte 14 Tage, 4 Wochen, 3 oder 12 Monate oder frei „von – bis“. Ein aktiver Zeitraum ersetzt die Jahresauswahl und gilt für alle drei Ansichten und den Druck. Standardmäßig zählt das Probenahmedatum; wahlweise das Dateidatum (wann der Bericht abgelegt wurde) – praktisch für „was ist neu reingekommen“.</div>
 
 <div class="divider"></div>
 <div class="subhead" style="margin-top:0">Warum der Kundenordner nötig ist</div>
@@ -1700,7 +2071,7 @@ $('#btnHelp').onclick=()=>showDialog('Kurzanleitung – NOVA Prüfberichte-Viewe
 
 /* ================= STARTANSICHT ================= */
 function goHome(){
-  ablageFocusMode=false;
+  ablageFocusMode=false;periodMode='';
   for(const sel of ['#fYear','#fHv','#fObj','#fArea','#fType','#fScope','#fResult','#fParam','#fAblage','#fSearch'])$(sel).value='';
   $('#chkOnlyBad').checked=false;updateSearchBox();
   sortKey='probenahmedatum';sortDir=-1;
@@ -1708,7 +2079,7 @@ function goHome(){
   $$('.view').forEach(v=>v.classList.remove('active'));
   document.querySelector('.tab[data-view="jahr"]').classList.add('active');
   $('#view-jahr').classList.add('active');
-  ['#dialogBackdrop','#importBackdrop','#printBackdrop'].forEach(s=>$(s).classList.remove('show'));
+  ['#dialogBackdrop','#importBackdrop','#printBackdrop','#actBackdrop'].forEach(s=>$(s).classList.remove('show'));
   refreshAll(false);
   window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -1722,7 +2093,8 @@ $('#btnReload').onclick=async()=>{
 /* Hintergrundprüfung: beim Zurückwechseln zum Fenster, in ruhigem Takt und
    sobald ein anderes Fenster desselben Viewers den Bestand geändert hat. */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkConsistency();});
-window.addEventListener('focus',()=>checkConsistency());
+window.addEventListener('focus',()=>{checkConsistency();
+  if(directoryHandle&&Date.now()-lastScanCheck>10*60000&&['current','nofiles','error','idle','checking'].includes(scanState.status))checkScanImport({});});
 setInterval(()=>checkConsistency(),20000);
 let viewerChannel=null;
 try{
@@ -1770,6 +2142,13 @@ window.addEventListener('scroll',()=>{toTop.classList.toggle('show',window.scrol
     ablageFreigaben=(await dbGet(STORE_SETTINGS,'ablageFreigaben'))||{};
     $('#fYear').value='';
     updateFolderUi();refreshAll(false);
+    if(!directoryHandle)setScanState({status:'nofolder'});
+    else{
+      const perm=await folderPermission(false);
+      if(perm==='granted')await checkScanImport({autoImport:!reports.length,modalOnNew:true});
+      else setScanState({status:'permission'});
+    }
+    if(!reports.length&&!importing)openWelcome();
     if(location.protocol==='file:'&&!reports.length)showBanner('Hinweis: Bei direkt geöffneten lokalen HTML-Dateien kann der Browser den Speicher an genau diese Datei binden. Für dauerhaft denselben Bestand den Viewer über GitHub Pages oder localhost öffnen – oder nach jedem Merge den Gesamtbestand exportieren.','warn');
   }catch(err){showBanner('Der lokale Speicher konnte nicht geöffnet werden: '+esc(err.message),'bad');}
 })();
