@@ -619,7 +619,7 @@ footer .heart{color:var(--red)}
 <footer class="noprint">
   <span>Made with Love <span class="heart">&#10084;</span> &copy; &ndash; NOVA Prüfberichte-Viewer <span id="footVersion">V 1.3.0</span></span>
   <span class="grow"></span>
-  <span>NOVA Praxis-Hygiene GmbH &middot; Depotstr. 5 1/2 &middot; 86153 Augsburg</span>
+  <span>NOVA Praxis-Hygiene GmbH &middot; Ammannstr. 12 &middot; 86167 Augsburg</span>
   <a id="footFeedback" href="mailto:cryptopower@outlook.de?subject=Feedback%20NOVA%20Pr%C3%BCfberichte-Viewer">Feedback senden</a>
 </footer>
 
@@ -1760,7 +1760,7 @@ function pHead(title,sub,withLogo){
   return `<div class="p-head">
     ${withLogo?'<img src="nova_logo.png" alt="NOVA Praxis-Hygiene GmbH" onerror="this.style.display=\'none\'">':''}
     <div><div class="p-title">${esc(title)}</div><div class="p-sub">${esc(sub||'')}</div></div>
-    <div class="p-meta">NOVA Praxis-Hygiene GmbH<br>Depotstr. 5 1/2, 86153 Augsburg<br>Stand: ${new Date().toLocaleDateString('de-DE')}${per?`<br>Zeitraum: ${esc(per)}`:y?`<br>Berichtsjahr ${esc(y)}`:'<br>alle Jahrgänge'}</div>
+    <div class="p-meta">NOVA Praxis-Hygiene GmbH<br>Ammannstr. 12, 86167 Augsburg<br>Stand: ${new Date().toLocaleDateString('de-DE')}${per?`<br>Zeitraum: ${esc(per)}`:y?`<br>Berichtsjahr ${esc(y)}`:'<br>alle Jahrgänge'}</div>
   </div>`;
 }
 function pZaehlweise(){
