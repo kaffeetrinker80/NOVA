@@ -76,6 +76,11 @@ main{max-width:1560px;margin:0 auto;padding:16px 22px 120px}
 .hact{display:flex;gap:6px;align-items:center;padding-left:10px;border-left:1px solid rgba(255,255,255,.18)}
 .hact .btn.sm{height:32px;min-width:36px;padding:0 9px}
 @media (max-width:760px){ .hact{display:none} }.pill.fixed{cursor:default}
+.ic{display:inline-block;width:17px;height:17px;background:currentColor;vertical-align:-3px;flex:none;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.ic-save{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20.4 18.4A5 5 0 0 0 18 9h-1.3A8 8 0 1 0 3 16.3'/%3E%3Cpath d='M16 16l-4-4-4 4M12 12v9'/%3E%3C/svg%3E")}
+.ic-open{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1'/%3E%3Cpath d='M3 7v11a2 2 0 0 0 2 2h13.5a2 2 0 0 0 1.9-1.4l2-6.6H7.4a2 2 0 0 0-1.9 1.4L3 20'/%3E%3C/svg%3E")}
+.ic-doc{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 3v5h5M12 11v6M9 14l3 3 3-3'/%3E%3C/svg%3E")}
+.btn .ic+span,.btn .ic{margin-right:2px}
 .srcinfo{display:flex;flex-wrap:wrap;gap:8px;margin-top:3px}
 .tag{display:inline-flex;align-items:center;gap:5px;background:#f1f5f9;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12px;color:#334155}
 .tag.ok{background:var(--ok-bg);border-color:#bbf7d0;color:var(--ok)}
@@ -379,10 +384,10 @@ footer a{color:#0f766e;text-decoration:none}
       <button class="btn dark sm" id="kzBtn" title="Probenehmer und Kürzel">⚙ Probenehmer</button>
     </div>
     <div class="hact">
-      <button class="btn dark sm" data-hact="save" title="Auftrag als JSON speichern">💾</button>
-      <button class="btn dark sm" data-hact="open" title="Auftrag öffnen">📂</button>
+      <button class="btn dark sm" data-hact="save" title="Auftrag speichern"><i class="ic ic-save"></i></button>
+      <button class="btn dark sm" data-hact="open" title="Auftrag öffnen"><i class="ic ic-open"></i></button>
       <button class="btn dark sm" data-hact="check" title="Alles prüfen">👁</button>
-      <button class="btn sm primary" data-hact="gen" title="Formblatt oder Datei erzeugen">⬇ Erzeugen …</button>
+      <button class="btn sm primary" data-hact="gen" title="Formblatt erzeugen"><i class="ic ic-doc"></i> Erzeugen</button>
     </div>
   </div>
 </header>
@@ -393,11 +398,11 @@ footer a{color:#0f766e;text-decoration:none}
     <div class="mi" id="mInfo"></div>
     <button class="btn primary mbig" id="mCap">📱 Erfassung starten</button>
     <div class="m2">
-      <button class="btn" id="mOpen">📂 Auftrag öffnen</button>
-      <button class="btn" id="mSave">💾 Speichern</button>
+      <button class="btn" id="mOpen"><i class="ic ic-open"></i> Auftrag öffnen</button>
+      <button class="btn" id="mSave"><i class="ic ic-save"></i> Speichern</button>
     </div>
     <button class="btn mbig" id="mCheck" style="margin-top:10px;height:50px;font-size:15px">👁 Alles prüfen &amp; speichern</button>
-    <button class="btn mbig" id="mGen" style="height:50px;font-size:15px">📄 Formblatt erzeugen (.docx)</button>
+    <button class="btn mbig" id="mGen" style="height:50px;font-size:15px"><i class="ic ic-doc"></i> Formblatt erzeugen (.docx)</button>
     <div id="mList"></div>
   </section>
   <div class="tplwarn hide" id="tplWarn">
@@ -468,12 +473,12 @@ footer a{color:#0f766e;text-decoration:none}
 <div class="actionbar">
   <div class="abwrap">
     <div class="info" id="abInfo">–</div>
-    <button class="btn sm" id="expBtn" title="Auftrag als JSON speichern (Dateiname aus Auftragsnummer)">💾 Auftrag speichern</button>
-    <button class="btn sm" id="impBtn">📂 Auftrag öffnen</button>
+    <button class="btn sm" id="expBtn" title="Auftrag speichern (Dateiname aus Auftragsnummer)"><i class="ic ic-save"></i> Speichern</button>
+    <button class="btn sm" id="expAsBtn" title="Speichern unter … (anderer Ort oder Name)">unter …</button>
+    <button class="btn sm" id="impBtn"><i class="ic ic-open"></i> Öffnen</button>
     <button class="btn sm danger" id="resetBtn">Neu beginnen</button>
     <button class="btn" id="checkBtn" title="Kopf und alle Stellen auf einen Blick prüfen">👁 Alles prüfen</button>
-    <button class="btn primary" id="genBtn">Formblatt erzeugen (.docx)</button>
-    <button class="btn primary" id="genMoreBtn" title="Was soll erzeugt werden?">⬇ Erzeugen …</button>
+    <button class="btn primary" id="genBtn"><i class="ic ic-doc"></i> Formblatt erzeugen (.docx)</button>
   </div>
 </div>
 <div class="toasts" id="toasts"></div>
@@ -507,7 +512,7 @@ footer a{color:#0f766e;text-decoration:none}
 
 <script>
 "use strict";
-const APP = { name: "NOVA - Probenahmeplan", version: "1.5.3" };
+const APP = { name: "NOVA - Probenahmeplan", version: "1.5.4" };
 const LS_KEY = "fb030gen.state.v1", LS_SET = "fb030gen.settings.v1";
 const LS_WS = mode => "fb030gen.ws." + mode;   // eigener Arbeitsbereich je Formblatt (Legionellen / Mibi-Chemie)
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -1646,10 +1651,10 @@ async function startOver() {
   const v = await modal(`${M().label} neu beginnen?`, `<p><b>${esc((state.kopf.objekt || "ohne Objekt").split("\n")[0])}</b> · ${state.rows.length} Stellen</p>
     ${unsaved() ? `<p style="color:var(--warn);font-weight:700">● Die letzten Änderungen sind noch nicht als Datei gespeichert.</p>` : ""}
     <p class="muted small"><b>Nur Stellen leeren:</b> Kopf bleibt (gleicher Auftrag, neue Stellen).<br><b>Komplett neu:</b> Kopf und Stellen leer – Probenehmer, Datum und Übergabe bleiben.<br>Die andere Untersuchung (${state.mode === "fb030" ? "Mibi/Chemie" : "Legionellen"}) bleibt unberührt.</p>`,
-    [{ label: "Abbrechen", value: null }, ...(unsaved() ? [{ label: "💾 Erst speichern", value: "save" }] : []), { label: "Nur Stellen leeren", value: "rows" }, { label: "Komplett neu", value: "all", cls: "primary" }]);
+    [{ label: "Abbrechen", value: null }, ...(unsaved() ? [{ label: "Erst speichern", value: "save" }] : []), { label: "Nur Stellen leeren", value: "rows" }, { label: "Komplett neu", value: "all", cls: "primary" }]);
   if (!v) return;
   if (v === "save") { if (await exportJson()) startOver(); return; }
-  if (v === "all") { const k = state.kopf; state = Object.assign(emptyState(), { mode: state.mode, kopf: { ...emptyKopf(), probenehmer: k.probenehmer, datum: k.datum, uebergabe: k.uebergabe || "Kurierdienst" } }); }
+  if (v === "all") { setJsonHandle(state.mode, null); const k = state.kopf; state = Object.assign(emptyState(), { mode: state.mode, kopf: { ...emptyKopf(), probenehmer: k.probenehmer, datum: k.datum, uebergabe: k.uebergabe || "Kurierdienst" } }); }
   else { state.rows = []; state.source = null; }
   state.exportedAt = state.changedAt = 0; save(); renderAll();
   toast(v === "all" ? "Neu begonnen – leerer Kopf und leere Liste" : "Stellen geleert – Kopf bleibt");
@@ -1671,17 +1676,18 @@ async function agAction(kind) {
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-ag]"); if (b) { e.preventDefault(); agAction(b.dataset.ag); } });
 // „Erzeugen …“: fragt, was erzeugt werden soll – hier kommt später der Export für die Wasser BW dazu
+// „Speichern“ = Arbeitsstand (JSON, wieder öffnen und weiterarbeiten) · „Erzeugen“ = fertige Ausgaben (Formblatt; später Wasser BW)
+const OUTPUTS = [{ id: "docx", label: () => `Formblatt ${M().doc} (.docx)`, run: () => generateDocx(true) }];
 async function chooseOutput() {
   if (!state.rows.length) return toast("Noch keine Stellen.", "warn");
-  const v = await modal("Was möchtest du erzeugen?", `<p class="muted small">${esc(M().label)} · ${state.rows.length} Stellen · Dateiname <b>${esc(fileStem())}</b></p>
-    <p class="muted small" style="margin-top:8px">Wasser BW (Probenahmeliste): folgt, sobald das Format geklärt ist.</p>`,
-    [{ label: "Abbrechen", value: null }, { label: "💾 Auftrag (.json)", value: "json" }, { label: `📄 Formblatt ${M().doc} (.docx)`, value: "docx", cls: "primary" }]);
-  if (v === "json") exportJson(); else if (v === "docx") generateDocx(true);
+  if (OUTPUTS.length === 1) return OUTPUTS[0].run();
+  const v = await modal("Was möchtest du erzeugen?", `<p class="muted small">${esc(M().label)} · ${state.rows.length} Stellen</p>`,
+    [{ label: "Abbrechen", value: null }, ...OUTPUTS.map((o, i) => ({ label: o.label(), value: o.id, cls: i === 0 ? "primary" : "" }))]);
+  const o = OUTPUTS.find(x => x.id === v); if (o) o.run();
 }
-$("#genMoreBtn").addEventListener("click", chooseOutput);
 document.querySelector(".hact").addEventListener("click", e => {
   const b = e.target.closest("[data-hact]"); if (!b) return;
-  ({ save: () => exportJson(), open: () => $("#fileJson").click(), check: () => openCheck(), gen: chooseOutput })[b.dataset.hact]();
+  ({ save: () => exportJson(), open: () => openJson(), check: () => openCheck(), gen: chooseOutput })[b.dataset.hact]();
 });
 $("#mNew").addEventListener("click", startOver);
 $("#mGen").addEventListener("click", () => { if (!state.rows.length) return toast("Noch keine Stellen erfasst.", "warn"); generateDocx(true); });
@@ -1739,7 +1745,8 @@ async function handleFiles(files) {
   }
 }
 $("#expBtn").addEventListener("click", () => exportJson());
-$("#impBtn").addEventListener("click", () => $("#fileJson").click());
+$("#impBtn").addEventListener("click", openJson);
+$("#expAsBtn").addEventListener("click", () => exportJson(true));
 $("#fileJson").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) importJson(f); });
 async function importJson(f) {
   try {
@@ -1753,7 +1760,9 @@ async function importJson(f) {
     state = Object.assign(emptyState(), { mode: MODES[d.mode] ? d.mode : state.mode, kopf: Object.assign(emptyKopf(), d.kopf || {}), rows: d.rows.map(r => newRow({ ...r, id: "r" + (uid++) })), source: d.source || null });
     state.exportedAt = Date.now(); state.changedAt = state.exportedAt - 1; persistNow(); updateInfo();
     setMode(state.mode, true); renderAll(true); toast(`${f.name}: ${state.rows.length} Stellen geladen`, "ok");
+    setJsonHandle(state.mode, null);
     if (!$("#cap").classList.contains("hide")) { capIdx = 0; renderCap(); }
+    return true;
   } catch (e) { toast("JSON konnte nicht gelesen werden: " + e.message, "err"); }
 }
 function fileStem() {
@@ -1767,7 +1776,23 @@ function fileStem() {
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const nowHM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const isTouch = () => matchMedia("(pointer:coarse)").matches;
-async function saveFile(blob, name) {
+// Systemdialog „Speichern unter“ (PC: Explorer → OneDrive-Ordner; Android, wo der Browser es kann)
+const FS_TYPES = { json: { description: "Auftrag (JSON)", accept: { "application/json": [".json"] } },
+  docx: { description: "Word-Dokument", accept: { "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"] } } };
+const jsonHandles = {};
+async function permOk(h) { try { if ((await h.queryPermission({ mode: "readwrite" })) === "granted") return true; return (await h.requestPermission({ mode: "readwrite" })) === "granted"; } catch (e) { return false; } }
+async function writeHandle(h, blob) { const w = await h.createWritable(); await w.write(blob); await w.close(); }
+async function pickSave(blob, name, kind) {
+  if (!window.showSaveFilePicker) return null;
+  try {
+    const h = await showSaveFilePicker({ suggestedName: name, id: "nova-" + kind, types: [FS_TYPES[kind]] });
+    await writeHandle(h, blob); return { ok: true, handle: h };
+  } catch (e) { if (e.name === "AbortError") return { ok: false }; console.warn("Speichern-Dialog:", e); return null; }
+}
+async function getJsonHandle(mode) { if (jsonHandles[mode] !== undefined) return jsonHandles[mode]; try { jsonHandles[mode] = (await idbGet("fh_" + mode)) || null; } catch (e) { jsonHandles[mode] = null; } return jsonHandles[mode]; }
+function setJsonHandle(mode, h) { jsonHandles[mode] = h || null; idbPut("fh_" + mode, h || null).catch(() => {}); }
+async function saveFile(blob, name, kind) {
+  if (kind) { const r = await pickSave(blob, name, kind); if (r) return r; }
   // Handy: Teilen-Menü (→ OneDrive / Dateien sichern); sonst normaler Download
   if (isTouch() && navigator.canShare) {
     try {
@@ -1777,12 +1802,31 @@ async function saveFile(blob, name) {
   }
   download(blob, name); return true;
 }
-async function exportJson() {
-  const name = `${fileStem()}.json`;
+async function exportJson(saveAs) {
+  const name = `${fileStem()}.json`, mode = state.mode;
   const blob = new Blob([JSON.stringify({ app: APP.name, version: APP.version, exported: new Date().toISOString(), ...state, exportedAt: Date.now() }, null, 2)], { type: "application/json" });
-  const ok = await saveFile(blob, name);
-  if (ok) { state.exportedAt = Date.now(); state.changedAt = state.exportedAt - 1; persistNow(); toast(`Gespeichert: ${name}`, "ok"); updateInfo(); }
+  let ok = false, where = name;
+  const h = saveAs ? null : await getJsonHandle(mode);
+  if (h && h.name === name && await permOk(h)) {   // gleiche Datei wie beim Öffnen/letzten Speichern: direkt überschreiben
+    try { await writeHandle(h, blob); ok = true; where = `${name} (überschrieben)`; } catch (e) { console.warn(e); }
+  }
+  if (!ok) {
+    const r = await saveFile(blob, name, "json");
+    ok = r === true || !!(r && r.ok);
+    if (r && r.handle) { setJsonHandle(mode, r.handle); where = r.handle.name; }
+  }
+  if (ok) { state.exportedAt = Date.now(); state.changedAt = state.exportedAt - 1; persistNow(); toast(`Gespeichert: ${where}`, "ok"); updateInfo(); }
   return ok;
+}
+async function openJson() {
+  if (window.showOpenFilePicker && !isTouch()) {   // PC: Explorer, merkt sich die Datei → „Speichern“ schreibt direkt zurück
+    try {
+      const [h] = await showOpenFilePicker({ id: "nova-json", types: [FS_TYPES.json] });
+      const f = await h.getFile(); if (await importJson(f)) setJsonHandle(state.mode, h);
+      return;
+    } catch (e) { if (e.name === "AbortError") return; console.warn(e); }
+  }
+  $("#fileJson").click();
 }
 const unsaved = () => state.rows.length && (state.changedAt || 0) > (state.exportedAt || 0);
 function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
@@ -1798,10 +1842,10 @@ async function generateDocx(check) {
   const btn = $("#genBtn"); btn.disabled = true; btn.textContent = "Erzeuge …";
   try {
     const { blob, slots, pages } = await buildDocx(state.mode, state.kopf, state.rows);
-    await saveFile(blob, `${fileStem()}.docx`);
+    const r = await saveFile(blob, `${fileStem()}.docx`, "docx"); if (r && r.ok === false) return;
     toast(`${M().doc} erzeugt – ${state.rows.length} Stellen auf ca. ${pages} Blatt (${slots} Zeilen, Rest leer aufgefüllt)`, "ok");
   } catch (e) { console.error(e); toast("Erzeugen fehlgeschlagen: " + e.message, "err"); }
-  finally { btn.disabled = false; btn.textContent = "Formblatt erzeugen (.docx)"; updateInfo(); }
+  finally { btn.disabled = false; btn.innerHTML = '<i class="ic ic-doc"></i> Formblatt erzeugen (.docx)'; updateInfo(); }
 }
 
 // ---------------------------------------------------------------- Prüfung: vergessene Kreuze & Werte
@@ -2019,6 +2063,16 @@ capBody.addEventListener("change", e => {
   }
   const f = e.target.dataset.f; if (!f) return;
   if (f === "mibiExtra") { r.mibiExtra = e.target.value; save(); return; }
+  if (f === "ablauf" && e.target.value.trim() && !state.ablaufAsked && state.mode === "fb030") {
+    state.ablaufAsked = true; save();
+    const v = ablaufL(e.target.value), rest = state.rows.filter((x, j) => j > capIdx && !String(x.ablauf || "").trim());
+    if (rest.length) setTimeout(async () => {
+      if (await modal("Ablaufvolumen übernehmen?", `<p><b>${esc(v)}</b> auch für die <b>${rest.length}</b> folgenden Stellen eintragen?</p><p class="muted small">Nur dort, wo noch nichts steht – änderbar wie gewohnt.</p>`,
+        [{ label: "Nein", value: false }, { label: "Ja, übernehmen", value: true, cls: "primary" }])) {
+        rest.forEach(x => x.ablauf = v); save(); toast(`Ablaufvolumen ${v} bei ${rest.length} Stellen eingetragen`, "ok");
+      }
+    }, 50);
+  }
   if (NAV_FIELDS.includes(f)) {
     const v = normalize(f, e.target.value);
     if (v !== e.target.value) { e.target.value = v; r[f] = v; save(); }
@@ -2235,7 +2289,7 @@ function renderSheet() {
       + (warns.length ? `<div class="sec">Hinweise</div>${gw.map(item).join("")}` : "")
       + reviewHtml()
       + (unsaved() ? `<div class="unsaved">● Änderungen sind auf dem Handy gesichert, aber noch nicht als Datei gespeichert.</div>` : "")
-      + `<div class="sbtns"><button class="btn primary" id="shSave">💾 Auftrag speichern (${esc(fileStem())}.json)</button>
+      + `<div class="sbtns"><button class="btn primary" id="shSave"><i class="ic ic-save"></i> Auftrag speichern (${esc(fileStem())}.json)</button>
          <button class="btn" id="shGen">📄 Formblatt erzeugen (.docx)</button></div>
          <p class="muted small" style="margin-top:12px">Speichern öffnet am Handy das Teilen-Menü: dort „In Dateien sichern“ (iPhone) bzw. OneDrive wählen.</p>`;
     $("#shSave").onclick = async () => { await exportJson(); renderSheet(); };
@@ -2253,7 +2307,7 @@ $("#sheetBody").addEventListener("click", e => {
 });
 $("#capBtn").addEventListener("click", () => openCapture());
 $("#mCap").addEventListener("click", () => openCapture());
-$("#mOpen").addEventListener("click", () => $("#fileJson").click());
+$("#mOpen").addEventListener("click", openJson);
 function openCheck() { openCapture(undefined, true); sheetReturnMain = true; openSheet("done"); }
 $("#mCheck").addEventListener("click", openCheck);
 $("#checkBtn").addEventListener("click", openCheck);
