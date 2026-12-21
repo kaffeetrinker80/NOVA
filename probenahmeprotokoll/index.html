@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Probenahmeprotokoll-Generator</title>
+<title>NOVA - Probenahmeplan · Protokoll-Generator</title>
 <link rel="icon" sizes="any" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f2a44'/%3E%3Cpath d='M32 12c-8 11-14 18-14 26a14 14 0 0 0 28 0c0-8-6-15-14-26z' fill='%235eead4'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#0f2a44" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f2a44" media="(prefers-color-scheme: dark)">
@@ -73,12 +73,25 @@ main{max-width:1560px;margin:0 auto;padding:16px 22px 120px}
 .tplwarn{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--warn-bg);border:1px solid #fde68a;color:#78350f;border-radius:var(--radius);padding:12px 16px;margin-bottom:14px;font-weight:600;animation:pop .3s ease}
 .tplwarn>span:first-child{font-size:20px}
 .pill{cursor:pointer}
+.hact{display:flex;gap:6px;align-items:center;padding-left:10px;border-left:1px solid rgba(255,255,255,.18)}
+.hact .btn.sm{height:32px;min-width:36px;padding:0 9px}
+@media (max-width:760px){ .hact{display:none} }.pill.fixed{cursor:default}
 .srcinfo{display:flex;flex-wrap:wrap;gap:8px;margin-top:3px}
 .tag{display:inline-flex;align-items:center;gap:5px;background:#f1f5f9;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12px;color:#334155}
 .tag.ok{background:var(--ok-bg);border-color:#bbf7d0;color:var(--ok)}
 .tag.warn{background:var(--warn-bg);border-color:#fde68a;color:var(--warn)}
 .tag.err{background:var(--err-bg);border-color:#fecaca;color:var(--err)}
 
+details.kopf{background:#f3f6ff;border-color:#c7d2fe;border-left:5px solid #6366f1}
+details.kopf summary h2{color:#3730a3!important}
+details.kopf .in{background:#fff}
+#stellenCard{border-left:5px solid var(--teal)}
+.mitem.kopfitem{background:#f3f6ff;border-color:#c7d2fe;border-left:5px solid #6366f1}
+.rv.rvkopf{background:#f3f6ff;border-color:#c7d2fe;border-left:5px solid #6366f1}
+.rv.rvkopf .rv-h{color:#3730a3}
+.ccard.kfk{background:#f3f6ff;border-color:#c7d2fe}
+.agbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:-2px;grid-column:1/-1}
+.agbtns .btn{height:30px;font-size:12.5px;border-radius:8px;background:#fff;border-color:#c7d2fe;color:#3730a3}
 details.kopf summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:13px 18px;flex-wrap:wrap}
 details.kopf summary::-webkit-details-marker{display:none}
 details.kopf summary h2{font-size:16px;color:var(--navy)}
@@ -173,7 +186,12 @@ input.nrin{width:28px;height:28px;border:2px solid var(--teal);border-radius:8px
 .actionbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(255,255,255,.93);backdrop-filter:blur(8px);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(15,23,42,.06)}
 .abwrap{max-width:1560px;margin:0 auto;padding:10px 22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .abwrap .info{flex:1;min-width:220px;font-size:13px;color:#334155}
-footer{max-width:1560px;margin:0 auto;padding:0 22px 90px;color:var(--muted);font-size:12px;text-align:center}
+.footpad{height:90px}
+.totop{position:fixed;right:22px;bottom:88px;z-index:45;width:46px;height:46px;border-radius:50%;border:none;background:var(--navy);color:#fff;font-size:20px;font-weight:700;
+  box-shadow:0 6px 18px rgba(15,23,42,.3);cursor:pointer;opacity:0;transform:translateY(12px);pointer-events:none;transition:all .2s}
+.totop.show{opacity:.92;transform:none;pointer-events:auto}
+.totop.insheet{position:absolute;bottom:18px;right:16px;z-index:6}
+@media (max-width:760px){ .totop{right:14px;bottom:calc(18px + env(safe-area-inset-bottom))} }
 footer a{color:#0f766e;text-decoration:none}
 
 .toasts{position:fixed;top:84px;right:20px;z-index:100;display:flex;flex-direction:column;gap:8px}
@@ -228,7 +246,7 @@ footer a{color:#0f766e;text-decoration:none}
   .kgrid,.kgrid2{padding:12px}
   .radios{padding:0 12px 12px}
   .radios .lbl{min-width:0;width:100%}
-  footer{padding-bottom:30px}
+  .footpad{height:30px}
   .toasts{left:10px;right:10px;top:auto;bottom:calc(86px + env(safe-area-inset-bottom))}
   .toast{max-width:none;padding:9px 13px;font-size:13px}
 }
@@ -346,7 +364,7 @@ footer a{color:#0f766e;text-decoration:none}
     <div class="brand">
       <svg class="drop" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="rgba(94,234,212,.12)"/><path d="M32 12c-8 11-14 18-14 26a14 14 0 0 0 28 0c0-8-6-15-14-26z" fill="#5eead4"/></svg>
       <div>
-        <small>NOVA · PROBENAHME</small>
+        <small>NOVA - PROBENAHMEPLAN</small>
         <h1>Protokoll-Generator <span class="badge" id="verBadge"></span></h1>
       </div>
     </div>
@@ -358,7 +376,13 @@ footer a{color:#0f766e;text-decoration:none}
     <div class="tpl">
       <span class="pill miss" id="tplPill">Vorlage fehlt</span>
       <button class="btn dark sm" id="tplBtn">Formblatt wählen …</button>
-      <button class="btn dark sm" id="kzBtn" title="Kürzel der Probenehmer">⚙ Kürzel</button>
+      <button class="btn dark sm" id="kzBtn" title="Probenehmer und Kürzel">⚙ Probenehmer</button>
+    </div>
+    <div class="hact">
+      <button class="btn dark sm" data-hact="save" title="Auftrag als JSON speichern">💾</button>
+      <button class="btn dark sm" data-hact="open" title="Auftrag öffnen">📂</button>
+      <button class="btn dark sm" data-hact="check" title="Alles prüfen">👁</button>
+      <button class="btn sm primary" data-hact="gen" title="Formblatt oder Datei erzeugen">⬇ Erzeugen …</button>
     </div>
   </div>
 </header>
@@ -399,6 +423,12 @@ footer a{color:#0f766e;text-decoration:none}
       <label class="f">Auftraggeber / Rechnungsempfänger<textarea class="in" data-k="auftraggeber" rows="3"></textarea></label>
       <label class="f">Betreiber (Name, Adresse, Kontakt)<textarea class="in" data-k="betreiber" rows="3"></textarea></label>
       <label class="f">Objekt (Bezeichnung, Adresse)<textarea class="in" data-k="objekt" rows="3"></textarea></label>
+      <div class="agbtns">
+        <button class="btn sm" data-ag="a2b" title="Auftraggeber in das Feld Betreiber übernehmen">Auftraggeber → Betreiber</button>
+        <button class="btn sm" data-ag="b2a" title="Betreiber in das Feld Auftraggeber übernehmen">Auftraggeber ← Betreiber</button>
+        <button class="btn sm" data-ag="swap" title="beide Felder tauschen">⇄ tauschen</button>
+        <button class="btn sm" data-ag="weg" title="Auftraggeber als WEG: „WEG <Objekt> vertr. d. <Betreiber>“">WEG … vertr. d. Betreiber</button>
+      </div>
     </div>
     <div class="kgrid2">
       <label class="f">Auftragsnummer<input class="in" data-k="auftragsnr"></label>
@@ -433,7 +463,7 @@ footer a{color:#0f766e;text-decoration:none}
   </section>
 </main>
 
-<footer><span id="footName"></span> · <a id="feedback" href="#">✉ Feedback</a></footer>
+<div class="footpad"></div>
 
 <div class="actionbar">
   <div class="abwrap">
@@ -443,9 +473,11 @@ footer a{color:#0f766e;text-decoration:none}
     <button class="btn sm danger" id="resetBtn">Neu beginnen</button>
     <button class="btn" id="checkBtn" title="Kopf und alle Stellen auf einen Blick prüfen">👁 Alles prüfen</button>
     <button class="btn primary" id="genBtn">Formblatt erzeugen (.docx)</button>
+    <button class="btn primary" id="genMoreBtn" title="Was soll erzeugt werden?">⬇ Erzeugen …</button>
   </div>
 </div>
 <div class="toasts" id="toasts"></div>
+<button class="totop" id="toTop" title="nach oben" aria-label="nach oben">↑</button>
 
 <div class="cap hide" id="cap">
   <div class="cap-top">
@@ -468,13 +500,14 @@ footer a{color:#0f766e;text-decoration:none}
       <div class="t"><b id="sheetTitle">–</b><span id="sheetSub"></span></div>
       <span style="width:46px"></span>
     </div>
-    <div class="cap-body"><div class="cap-inner" id="sheetBody"></div></div>
+    <div class="cap-body" id="sheetScroll"><div class="cap-inner" id="sheetBody"></div></div>
+    <button class="totop insheet" id="toTopSheet" aria-label="nach oben">↑</button>
   </div>
 </div>
 
 <script>
 "use strict";
-const APP = { name: "Probenahmeprotokoll-Generator", version: "1.5.2", mail: "cryptopower@outlook.de" };
+const APP = { name: "NOVA - Probenahmeplan", version: "1.5.3" };
 const LS_KEY = "fb030gen.state.v1", LS_SET = "fb030gen.settings.v1";
 const LS_WS = mode => "fb030gen.ws." + mode;   // eigener Arbeitsbereich je Formblatt (Legionellen / Mibi-Chemie)
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -592,7 +625,7 @@ async function switchWorkspace(mode, opt = {}) {
     let kopf = { ...emptyKopf(), ...keep };
     if (hasData(cur) && !opt.silent) {
       const obj = (cur.kopf.objekt || "").split("\n")[0];
-      const nextK = Math.min(8, parseInt(cur.kopf.kunde || "1", 10) + 1);
+      const nextK = Math.min(10, parseInt(cur.kopf.kunde || "1", 10) + 1);
       const v = await modal(`${MODES[mode].label} – gleiches Objekt?`, `<p>Gehört die ${MODES[mode].label}-Probenahme zum selben Objekt / Auftrag${obj ? ` <b>${esc(obj)}</b>` : ""}?</p>
         <p class="muted small"><b>Ja:</b> Kopf wird übernommen, Liste startet leer.<br><b>Nein:</b> leerer Kopf (Probenehmer, Datum, Übergabe bleiben), leere Liste.</p>
         <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600"><input type="checkbox" id="wsBump"> bei „Nein“ als ${nextK}. Kunde des Tages zählen</label>`,
@@ -664,8 +697,10 @@ function renderTemplatePill() {
     $("#tplWarnText").innerHTML = `Für <b>${M().label}</b> ist in diesem Browser noch kein Formblatt <b>${M().doc}</b> hinterlegt. Einmal auswählen – oder die .docx einfach ins Fenster ziehen. Der Browser merkt es sich.`;
     $("#tplWarnBtn").textContent = `${M().doc} wählen …`;
   }
-  if (t) { p.className = "pill ok"; p.textContent = `✓ ${M().doc}${t.info.version ? " · Version " + t.info.version : ""}`; p.title = t.name + (t.source === "server" ? " (automatisch neben dem Tool geladen)" : ""); $("#tplBtn").textContent = "ändern"; }
+  const srv = t && t.source === "server";
+  if (t) { p.className = "pill ok" + (srv ? " fixed" : ""); p.textContent = `✓ ${M().doc}${t.info.version ? " · Version " + t.info.version : ""}`; p.title = srv ? `${t.name} – liegt neben dem Tool (im Repo austauschen)` : t.name; $("#tplBtn").textContent = "ändern"; }
   else { p.className = "pill miss"; p.textContent = `${M().doc} fehlt`; p.title = ""; $("#tplBtn").textContent = "Formblatt wählen …"; }
+  $("#tplBtn").classList.toggle("hide", srv);
 }
 
 // ---------------------------------------------------------------- Word-XML
@@ -1002,6 +1037,11 @@ async function buildDocx(mode, kopf, rows) {
   if ((tc = labelTc(head, "Auftragsnummer"))) setAfterColon(tc, kopf.auftragsnr);
   const psdt = findSdt(head, "Probenehmer");
   setSdtText(psdt, kopf.probenehmer);
+  if (psdt && kopf.probenehmer) {
+    const pr = kids(psdt, "sdtPr")[0], dl = pr && (kids(pr, "dropDownList")[0] || kids(pr, "comboBox")[0]);
+    if (dl && !kids(dl, "listItem").some(li => wAttr(li, "value") === kopf.probenehmer || wAttr(li, "displayText") === kopf.probenehmer))
+      dl.appendChild(wEl(dl.ownerDocument, "listItem", { displayText: kopf.probenehmer, value: kopf.probenehmer }));
+  }
   if (psdt && kopf.probenehmer) styleRunsArial10b(all(kids(psdt, "sdtContent")[0], "r"));
   const dsdt = findSdt(head, null, true);
   if (dsdt) {
@@ -1196,7 +1236,7 @@ async function importPdf(file) {
   }
   let mode = "replace", bumpKunde = false;
   if (state.rows.length) {
-    const nextK = Math.min(8, parseInt(state.kopf.kunde || "1", 10) + 1);
+    const nextK = Math.min(10, parseInt(state.kopf.kunde || "1", 10) + 1);
     const sfx = nextK <= 1 ? "" : String.fromCharCode(64 + nextK - 1);
     const kz = kuerzel(state.kopf.probenehmer);
     const choice = await modal("Neuer Prüfbericht", `<p>Es sind bereits <b>${state.rows.length}</b> Stellen in der Liste. Die ${res.rows.length} Stellen aus <b>${esc(file.name)}</b> …</p>
@@ -1270,10 +1310,10 @@ function fillKopfLists() {
     if (val && !items.includes(val)) sel.insertAdjacentHTML("beforeend", `<option>${esc(val)}</option>`);
     sel.value = val || "";
   };
-  fillSel($('[data-k="probenehmer"]'), lists.probenehmer.length ? lists.probenehmer : Object.keys(settings.kz), state.kopf.probenehmer);
+  fillSel($('[data-k="probenehmer"]'), probenehmerList(), state.kopf.probenehmer);
   fillSel($('[data-k="gebaeude"]'), lists.gebaeude, state.kopf.gebaeude);
   const ks = $('[data-k="kunde"]');
-  ks.innerHTML = Array.from({ length: 8 }, (_, i) => { const s = i === 0 ? "" : String.fromCharCode(64 + i); return `<option value="${i + 1}">${i + 1}. Kunde (…1${s}, …2${s})</option>`; }).join("");
+  ks.innerHTML = Array.from({ length: 10 }, (_, i) => { const s = i === 0 ? "" : String.fromCharCode(64 + i); return `<option value="${i + 1}">${i + 1}. Kunde (…1${s}, …2${s})</option>`; }).join("");
   ks.value = state.kopf.kunde || "1";
   for (const key of ["grund", "uebergabe"]) {
     const hit = (lists[key] || []).find(o => o.toLowerCase() === String(state.kopf[key] || "").toLowerCase()); if (hit) state.kopf[key] = hit;
@@ -1615,16 +1655,62 @@ async function startOver() {
   toast(v === "all" ? "Neu begonnen – leerer Kopf und leere Liste" : "Stellen geleert – Kopf bleibt");
 }
 $("#resetBtn").addEventListener("click", startOver);
+// Auftraggeber/Betreiber: Prüfberichte tragen die Hausverwaltung mal hier, mal dort ein
+async function agAction(kind) {
+  const k = state.kopf, a = String(k.auftraggeber || "").trim(), b = String(k.betreiber || "").trim();
+  const ask = async (target, text) => !target || await modal("Feld überschreiben?", `<p>Im Ziel steht schon:</p><p class="muted small">${esc(target).replace(/\n/g, "<br>")}</p><p>Ersetzen durch:</p><p class="muted small">${esc(text).replace(/\n/g, "<br>")}</p>`,
+    [{ label: "Abbrechen", value: false }, { label: "Ersetzen", value: true, cls: "primary" }]);
+  if (kind === "a2b") { if (!a) return toast("Auftraggeber ist leer.", "warn"); if (!(await ask(b, a))) return; k.betreiber = a; }
+  else if (kind === "b2a") { if (!b) return toast("Betreiber ist leer.", "warn"); if (!(await ask(a, b))) return; k.auftraggeber = b; }
+  else if (kind === "swap") { k.auftraggeber = b; k.betreiber = a; }
+  else if (kind === "weg") {
+    const obj = String(k.objekt || "").split("\n").map(x => x.trim()).filter(Boolean).join(", ");
+    const text = `WEG ${obj}${b ? "\nvertr. d. " + b : ""}`; if (!(await ask(a, text))) return; k.auftraggeber = text;
+  }
+  save(); renderKopf(); if (capSheet === "kopf") renderSheet(); toast("Kopf angepasst", "ok");
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-ag]"); if (b) { e.preventDefault(); agAction(b.dataset.ag); } });
+// „Erzeugen …“: fragt, was erzeugt werden soll – hier kommt später der Export für die Wasser BW dazu
+async function chooseOutput() {
+  if (!state.rows.length) return toast("Noch keine Stellen.", "warn");
+  const v = await modal("Was möchtest du erzeugen?", `<p class="muted small">${esc(M().label)} · ${state.rows.length} Stellen · Dateiname <b>${esc(fileStem())}</b></p>
+    <p class="muted small" style="margin-top:8px">Wasser BW (Probenahmeliste): folgt, sobald das Format geklärt ist.</p>`,
+    [{ label: "Abbrechen", value: null }, { label: "💾 Auftrag (.json)", value: "json" }, { label: `📄 Formblatt ${M().doc} (.docx)`, value: "docx", cls: "primary" }]);
+  if (v === "json") exportJson(); else if (v === "docx") generateDocx(true);
+}
+$("#genMoreBtn").addEventListener("click", chooseOutput);
+document.querySelector(".hact").addEventListener("click", e => {
+  const b = e.target.closest("[data-hact]"); if (!b) return;
+  ({ save: () => exportJson(), open: () => $("#fileJson").click(), check: () => openCheck(), gen: chooseOutput })[b.dataset.hact]();
+});
 $("#mNew").addEventListener("click", startOver);
 $("#mGen").addEventListener("click", () => { if (!state.rows.length) return toast("Noch keine Stellen erfasst.", "warn"); generateDocx(true); });
+function probenehmerList() {
+  const base = kopfLists().probenehmer || [];
+  return [...new Set([...base, ...Object.keys(settings.kz).filter(n => (settings.added || []).includes(n) || !base.length)])];
+}
 $("#kzBtn").addEventListener("click", async () => {
-  const names = [...new Set([...(T()?.info.lists.probenehmer || []), ...Object.keys(settings.kz)])];
+  const tplNames = T()?.info.lists.probenehmer || [];
+  const names = [...new Set([...tplNames, ...Object.keys(settings.kz)])];
   const html = `<p class="muted small">Kürzel für die Probennummern. Beispiel: N → N1, N2 … beim 1. Kunden, N1A, N2A … beim 2. Kunden.</p>
-    <div class="kz">${names.map(n => `<span>${esc(n)}</span><input class="in" data-kz="${esc(n)}" value="${esc(kuerzel(n))}" maxlength="4" style="text-align:center;font-weight:700">`).join("")}</div>`;
-  const res = await modal("Kürzel der Probenehmer", html, [{ label: "Abbrechen", value: null },
-    { label: "Speichern", cls: "primary", value: bg => Object.fromEntries([...bg.querySelectorAll("[data-kz]")].map(i => [i.dataset.kz, i.value.trim().toUpperCase()])) }]);
+    <div class="kz">${names.map(n => `<span>${esc(n)}${(settings.added || []).includes(n) ? ` <button class="btn sm" data-del="${esc(n)}" title="entfernen" style="height:24px;padding:0 7px;margin-left:4px">✕</button>` : ""}</span><input class="in" data-kz="${esc(n)}" value="${esc(kuerzel(n))}" maxlength="4" style="text-align:center;font-weight:700">`).join("")}</div>
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><b style="font-size:13px">Probenehmer hinzufügen</b>
+      <div style="display:grid;grid-template-columns:1fr 70px;gap:8px;margin-top:6px"><input class="in" id="newPn" placeholder="Vorname Nachname"><input class="in" id="newKz" placeholder="Kürzel" maxlength="4" style="text-align:center;font-weight:700;text-transform:uppercase"></div>
+      <p class="muted small" style="margin-top:6px">Erscheint dann in der Probenehmer-Auswahl und im Formblatt.</p></div>`;
+  const removed = new Set();
+  const res = await modal("Probenehmer und Kürzel", html, [{ label: "Abbrechen", value: null },
+    { label: "Speichern", cls: "primary", value: bg => ({ kz: Object.fromEntries([...bg.querySelectorAll("[data-kz]")].map(i => [i.dataset.kz, i.value.trim().toUpperCase()])),
+      name: bg.querySelector("#newPn").value.trim().replace(/\s+/g, " "), nkz: bg.querySelector("#newKz").value.trim().toUpperCase() }) }],
+    bg => bg.addEventListener("click", e => { const d = e.target.closest("[data-del]"); if (!d) return; removed.add(d.dataset.del); d.closest("span").nextElementSibling.remove(); d.closest("span").remove(); }));
   if (!res) return;
-  settings.kz = Object.assign(settings.kz, res);
+  settings.added = settings.added || [];
+  for (const n of removed) { delete res.kz[n]; delete settings.kz[n]; settings.added = settings.added.filter(x => x !== n); }
+  settings.kz = Object.assign(settings.kz, res.kz);
+  if (res.name) {
+    if (!res.nkz) { toast("Bitte ein Kürzel für den neuen Probenehmer angeben.", "warn"); return; }
+    settings.kz[res.name] = res.nkz; if (!settings.added.includes(res.name)) settings.added.push(res.name);
+  }
+  renderKopf();
   try { localStorage.setItem(LS_SET, JSON.stringify(settings)); } catch (e) {}
   assignNumbers(false); save(); renderRows(); renderNumPrev(); toast("Kürzel gespeichert", "ok");
 });
@@ -1637,7 +1723,7 @@ drop.addEventListener("click", () => $("#filePdf").click());
 document.addEventListener("drop", e => { if (dragId) return; e.preventDefault(); handleFiles([...e.dataTransfer.files]); });
 $("#filePdf").addEventListener("change", e => { handleFiles([...e.target.files]); e.target.value = ""; });
 $("#tplBtn").addEventListener("click", () => $("#fileTpl").click());
-$("#tplPill").addEventListener("click", () => $("#fileTpl").click());
+$("#tplPill").addEventListener("click", () => { if (T()?.source !== "server") $("#fileTpl").click(); });
 $("#tplWarnBtn").addEventListener("click", () => $("#fileTpl").click());
 $("#fileTpl").addEventListener("change", e => { handleFiles([...e.target.files]); e.target.value = ""; });
 async function handleFiles(files) {
@@ -1764,7 +1850,7 @@ function reviewHtml() {
   const dat = k.datum ? k.datum.split("-").reverse().join(".") : "";
   const kv = (label, val, missTxt) => `<div class="rv-k">${label}</div><div class="rv-v">${val ? esc(val).replace(/\n/g, "<br>") : (missTxt && kmiss.has(missTxt) ? '<span class="rv-miss">fehlt</span>' : '<span class="muted">–</span>')}</div>`;
   let h = `<div class="sec">Alles auf einen Blick</div>
-    <div class="ccard rv" data-go="-1"><div class="rv-h">Kopf <span class="muted small">antippen zum Bearbeiten</span></div><div class="rv-grid">
+    <div class="ccard rv rvkopf" data-go="-1"><div class="rv-h">Kopf <span class="muted small">antippen zum Bearbeiten</span></div><div class="rv-grid">
       ${kv("Auftraggeber", k.auftraggeber)}${kv("Betreiber", k.betreiber)}${kv("Objekt", k.objekt)}${kv("Gebäudeart", k.gebaeude)}
       ${kv("Auftragsnr.", k.auftragsnr)}${kv("Probenehmer", k.probenehmer, "Probenehmer")}${kv("Datum", dat, "Probenahmedatum")}
       ${kv("Unters.-Grund", (k.grund || "") + (/:$/.test(k.grund || "") && k.grundText ? " " + k.grundText : ""), "Untersuchungsgrund")}
@@ -1795,7 +1881,7 @@ function renderMList() {
     const k = state.kopf, ki = kopfIssues().filter(x => x.lvl === "err");
     const dat = k.datum ? k.datum.split("-").reverse().join(".") : "";
     let h = `<div class="msec">Kopfdaten</div>
-      <button class="mitem" data-mgo="kopf"><span class="lt">${esc(k.probenehmer || "Probenehmer fehlt")}${dat ? " · " + esc(dat) : ""}${k.auftragsnr ? " · " + esc(k.auftragsnr) : ""}
+      <button class="mitem kopfitem" data-mgo="kopf"><span class="lt">${esc(k.probenehmer || "Probenehmer fehlt")}${dat ? " · " + esc(dat) : ""}${k.auftragsnr ? " · " + esc(k.auftragsnr) : ""}
         <small>${ki.length ? `<span style="color:var(--err)">fehlt noch: ${esc(ki.map(x => x.txt).join(", "))}</span>` : `<span style="color:var(--ok)">vollständig</span>`}</small></span><span>${ki.length ? "⚠️" : "✅"}</span><span class="go">›</span></button>`;
     if (state.rows.length) {
       const nDone = state.rows.filter(x => !rowIssues(x).some(y => y.lvl === "err")).length;
@@ -2119,15 +2205,16 @@ function renderSheet() {
     const opt = (items, val) => [`<option value="">–</option>`, ...items.map(i => `<option ${i === val ? "selected" : ""}>${esc(i)}</option>`), ...(val && !items.includes(val) ? [`<option selected>${esc(val)}</option>`] : [])].join("");
     $("#sheetTitle").textContent = "Kopfdaten"; $("#sheetSub").textContent = M().doc + " · " + M().label;
     const ta = (key, label, ph) => `<label class="f">${label}<textarea class="in" data-mk="${key}" rows="3" placeholder="${ph}" style="font-size:16px;border-radius:11px">${esc(k[key])}</textarea></label>`;
-    body.innerHTML = `<div class="sec">Auftrag</div><div class="ccard kf">
+    body.innerHTML = `<div class="sec" style="color:#3730a3">Auftrag</div><div class="ccard kf kfk">
       ${ta("auftraggeber", "Auftraggeber / Rechnungsempfänger", "Name, Adresse")}
       ${ta("betreiber", "Betreiber der Wasserversorgungsanlage", "Name, Adresse, Ansprechpartner")}
+      <div class="agbtns"><button class="btn sm" data-ag="a2b">↓ Auftraggeber → Betreiber</button><button class="btn sm" data-ag="b2a">↑ Betreiber → Auftraggeber</button><button class="btn sm" data-ag="swap">⇅ tauschen</button><button class="btn sm" data-ag="weg">WEG … vertr. d.</button></div>
       ${ta("objekt", "Objekt (Bezeichnung, Adresse)", "z. B. Seniorenzentrum, Straße, Ort")}
       <label class="f">Gebäudeart<select class="in" data-mk="gebaeude">${opt(L.gebaeude || [], k.gebaeude)}</select></label>
     </div>
-    <div class="sec">Probenahme</div><div class="ccard kf">
-      <label class="f">Probenehmer<select class="in" data-mk="probenehmer">${opt(L.probenehmer.length ? L.probenehmer : Object.keys(settings.kz), k.probenehmer)}</select></label>
-      <label class="f">Kunde des Tages<select class="in" data-mk="kunde">${Array.from({ length: 8 }, (_, i) => `<option value="${i + 1}" ${String(i + 1) === String(k.kunde || "1") ? "selected" : ""}>${i + 1}. Kunde${i ? ` (…1${String.fromCharCode(64 + i)})` : " (…1, …2)"}</option>`).join("")}</select></label>
+    <div class="sec" style="color:#3730a3">Probenahme</div><div class="ccard kf kfk">
+      <label class="f">Probenehmer<select class="in" data-mk="probenehmer">${opt(probenehmerList(), k.probenehmer)}</select></label>
+      <label class="f">Kunde des Tages<select class="in" data-mk="kunde">${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}" ${String(i + 1) === String(k.kunde || "1") ? "selected" : ""}>${i + 1}. Kunde${i ? ` (…1${String.fromCharCode(64 + i)})` : " (…1, …2)"}</option>`).join("")}</select></label>
       <label class="f">Probenahmedatum<input class="in" type="date" data-mk="datum" value="${esc(k.datum)}"></label>
       <label class="f">Auftragsnummer (Dateiname)<input class="in" data-mk="auftragsnr" value="${esc(k.auftragsnr)}" placeholder="z. B. 26-1561"></label>
     </div>
@@ -2179,6 +2266,12 @@ $("#mSave").addEventListener("click", () => { if (!state.rows.length) return toa
 // Android: ohne accept zeigt Chrome erst „Kamera / Dateien“ – mit Dateityp geht die Dateiauswahl direkt auf
 if (/Android/i.test(navigator.userAgent)) $("#fileJson").setAttribute("accept", ".json,application/json,text/plain,application/octet-stream");
 
+// Nach-oben-Knopf: Seite und Prüfansicht
+addEventListener("scroll", () => $("#toTop").classList.toggle("show", scrollY > 500), { passive: true });
+$("#toTop").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
+$("#sheetScroll").addEventListener("scroll", e => $("#toTopSheet").classList.toggle("show", e.target.scrollTop > 500), { passive: true });
+$("#toTopSheet").addEventListener("click", () => $("#sheetScroll").scrollTo({ top: 0, behavior: "smooth" }));
+
 // ---------------------------------------------------------------- Formblätter neben dem Tool (z. B. GitHub Pages)
 const TPL_FILES = { fb030: "FB_030_Probenahmeprotokoll_Legionellen_V3.docx", fb031: "FB_031_Probenahmeprotokoll_Mibi-Chemie_V5.docx" };
 async function loadServerTemplates() {
@@ -2197,8 +2290,6 @@ async function loadServerTemplates() {
 // ---------------------------------------------------------------- Start
 (async function init() {
   $("#verBadge").textContent = "v" + APP.version;
-  $("#footName").textContent = `${APP.name} · V${APP.version} · Made with Love ©`;
-  $("#feedback").href = `mailto:${APP.mail}?subject=${encodeURIComponent(`Feedback: ${APP.name} V${APP.version}`)}`;
   try {
     for (const key of ["tpl_fb030", "tpl_fb031"]) {
       const t = await idbGet(key);
