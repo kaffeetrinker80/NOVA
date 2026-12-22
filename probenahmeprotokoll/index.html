@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NOVA - Probenahmeplan · Protokoll-Generator</title>
-<!-- Favicon / App-Symbol (Dateien liegen neben index.html) -->
-<link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<!-- Favicon / App-Symbol (Dateien liegen direkt neben index.html) -->
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <meta name="theme-color" content="#0f2a44" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f2a44" media="(prefers-color-scheme: dark)">
@@ -106,6 +106,23 @@ details.kopf .in{background:#fff}
 .rv.rvkopf{background:#f3f6ff;border-color:#c7d2fe;border-left:5px solid #6366f1}
 .rv.rvkopf .rv-h{color:#3730a3}
 .ccard.kfk{background:#f3f6ff;border-color:#c7d2fe}
+.sdsec{font-family:Outfit;font-weight:600;color:var(--navy);margin:4px 0 8px}
+.sdfirma{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.sdhead,.sdrow{display:grid;grid-template-columns:minmax(130px,1.6fr) 62px 90px 110px;gap:6px;align-items:center}
+.sdhead{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:4px}
+.sdrow{margin-bottom:6px}.sdrow .in{height:36px}
+.sdn{font-size:13.5px;font-weight:600;display:flex;gap:6px;align-items:center}
+.sdnew{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+@media (max-width:560px){ .sdfirma{grid-template-columns:1fr} .sdhead,.sdrow{grid-template-columns:1fr 54px 70px 80px} }
+.pidtag{font-size:11.5px;font-weight:700;color:#3730a3;background:#eef2ff;border:1px solid #c7d2fe;border-radius:6px;padding:1px 6px;margin-left:6px}
+.fgcard{border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.45}
+.fgcard.none{background:#f8fafc;border:1px solid var(--line)}
+.fgcard.ok{background:var(--ok-bg);border:1px solid #bbf7d0;color:#14532d}
+.fgcard.changed{background:var(--warn-bg);border:1px solid #fde68a;color:#78350f}
+.fgcard .btn{margin-top:10px;width:100%;height:48px;border-radius:12px;font-size:15px}
+.fgcard .hist{margin-top:8px;font-size:12.5px;opacity:.9}
+.fgcard code{font-family:ui-monospace,Consolas,monospace;font-weight:700;letter-spacing:.04em}
+.ic-sign{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/%3E%3C/svg%3E")}
 .agbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:-2px;grid-column:1/-1}
 .agbtns .btn{height:30px;font-size:12.5px;border-radius:8px;background:#fff;border-color:#c7d2fe;color:#3730a3}
 details.kopf summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:13px 18px;flex-wrap:wrap}
@@ -392,7 +409,7 @@ footer a{color:#0f766e;text-decoration:none}
     <div class="tpl">
       <span class="pill miss" id="tplPill">Vorlage fehlt</span>
       <button class="btn dark sm" id="tplBtn">Formblatt wählen …</button>
-      <button class="btn dark sm" id="kzBtn" title="Probenehmer und Kürzel">⚙ Probenehmer</button>
+      <button class="btn dark sm" id="kzBtn" title="Firma, Probenehmer, Kürzel, IDs und PIN">⚙ Stammdaten</button>
     </div>
     <div class="hact">
       <button class="btn dark sm" data-hact="save" title="Auftrag speichern"><i class="ic ic-save"></i></button>
@@ -522,7 +539,7 @@ footer a{color:#0f766e;text-decoration:none}
 
 <script>
 "use strict";
-const APP = { name: "NOVA - Probenahmeplan", version: "1.5.6" };
+const APP = { name: "NOVA - Probenahmeplan", version: "1.5.7" };
 const LS_KEY = "fb030gen.state.v1", LS_SET = "fb030gen.settings.v1";
 const LS_WS = mode => "fb030gen.ws." + mode;   // eigener Arbeitsbereich je Formblatt (Legionellen / Mibi-Chemie)
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -615,6 +632,8 @@ function loadState() {
 }
 let state = loadState();
 try { if (!localStorage.getItem(LS_WS(state.mode)) && hasData(state)) localStorage.setItem(LS_WS(state.mode), JSON.stringify(state)); } catch (e) {}
+const DEFAULT_PID = { "Marco Neudecker": "5110", "Marcel Blum": "5115", "Mirja Nowak": "5111", "Nico Schmid": "5106" };
+const DEFAULT_FIRMA = { name: "NOVA Praxis-Hygiene GmbH", strasse: "Ammannstr. 12", ort: "86167 Augsburg", wbwId: "1715" };
 let settings = (() => { try { return Object.assign({ kz: { ...DEFAULT_KZ } }, JSON.parse(localStorage.getItem(LS_SET)) || {}); } catch (e) { return { kz: { ...DEFAULT_KZ } }; } })();
 const templates = { fb030: null, fb031: null };
 let saveTimer = null;
@@ -1011,6 +1030,34 @@ function fieldRuns(doc, rpr, instr, shown) {
   const t = wEl(doc, "t"); t.textContent = shown;
   return [mk(wEl(doc, "fldChar", { fldCharType: "begin" })), mk(it), mk(wEl(doc, "fldChar", { fldCharType: "separate" })), mk(t), mk(wEl(doc, "fldChar", { fldCharType: "end" }))];
 }
+function setSignature(zip, files, lines) {
+  for (const [name, xml] of files) {
+    if (!/Unterschrift/.test(xml)) continue;
+    const doc = new DOMParser().parseFromString(xml, "application/xml");
+    if (doc.getElementsByTagName("parsererror").length) continue;
+    let changed = false;
+    for (const tc of all(doc.documentElement, "tc")) {
+      const ps = kids(tc, "p"), li = ps.findIndex(p => pText(p).trim() === "Unterschrift PN"); if (li < 1) continue;
+      const line = ps.slice(0, li).reverse().find(p => /^\s*_{5,}\s*$/.test(pText(p))); if (!line) continue;
+      const r0 = kids(line, "r")[0], rpr0 = r0 && kids(r0, "rPr")[0];
+      clearRuns(line);
+      lines.forEach((t, k) => {
+        const r = wEl(doc, "r"), rpr = rpr0 ? rpr0.cloneNode(true) : wEl(doc, "rPr");
+        for (const tg of ["sz", "szCs"]) { let e = kids(rpr, tg)[0]; if (!e) e = insertOrdered(rpr, wEl(doc, tg), RPR_ORDER); e.setAttributeNS(W, "w:val", "12"); }
+        r.appendChild(rpr);
+        if (k) r.appendChild(wEl(doc, "br"));
+        const te = wEl(doc, "t"); te.setAttributeNS(XMLNS_XML, "xml:space", "preserve"); te.textContent = t; r.appendChild(te);
+        line.appendChild(r);
+      });
+      for (const p of ps.slice(li + 1)) if (!pText(p).trim() && kids(tc, "p").length > 1) tc.removeChild(p);   // Leerzeile darunter weg, damit die Fußzeile nicht wächst
+      changed = true;
+    }
+    if (!changed) continue;
+    let out = new XMLSerializer().serializeToString(doc);
+    if (!out.startsWith("<?xml")) out = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' + out;
+    zip.file(name, out);
+  }
+}
 function setPageFields(zip, files) {
   for (const [name, xml] of files) {
     if (!/Seite/.test(xml)) continue;
@@ -1032,7 +1079,7 @@ function setPageFields(zip, files) {
   }
 }
 
-async function buildDocx(mode, kopf, rows) {
+async function buildDocx(mode, kopf, rows, sigLines) {
   const { zip, doc } = await readDocXml(templates[mode].bytes);
   const head = all(doc.documentElement, "tbl")[0];
   let tc;
@@ -1076,7 +1123,9 @@ async function buildDocx(mode, kopf, rows) {
   }
 
   const { slotsPrepared, pages, widths: stWidths } = layoutTables(doc, mode, rows);
-  setPageFields(zip, await Promise.all(Object.keys(zip.files).filter(n => /^word\/footer\d*\.xml$/.test(n)).map(async n => [n, await zip.file(n).async("string")])));
+  const footers = async () => Promise.all(Object.keys(zip.files).filter(n => /^word\/footer\d*\.xml$/.test(n)).map(async n => [n, await zip.file(n).async("string")]));
+  setPageFields(zip, await footers());
+  if (sigLines && sigLines.length) setSignature(zip, await footers(), sigLines);
 
   const slots = slotsPrepared;
   slots.forEach(([tr, hm], idx) => {
@@ -1291,6 +1340,11 @@ async function importPdf(file) {
 }
 
 // ---------------------------------------------------------------- Probennummern
+settings.pid = Object.assign({ ...DEFAULT_PID }, settings.pid || {});
+settings.firma = Object.assign({ ...DEFAULT_FIRMA }, settings.firma || {});
+settings.pins = settings.pins || {};
+const pidOf = name => (settings.pid || {})[name] || "";
+function saveSettings() { try { localStorage.setItem(LS_SET, JSON.stringify(settings)); } catch (e) {} }
 function kuerzel(name) {
   if (!name) return "";
   if (settings.kz[name]) return settings.kz[name];
@@ -1326,6 +1380,7 @@ function fillKopfLists() {
     sel.value = val || "";
   };
   fillSel($('[data-k="probenehmer"]'), probenehmerList(), state.kopf.probenehmer);
+  { const sel = $('[data-k="probenehmer"]'), lab = sel && sel.closest("label"); if (lab) { let t = lab.querySelector(".pidtag"); if (!t) { t = document.createElement("span"); t.className = "pidtag"; sel.before(t); } const id = pidOf(state.kopf.probenehmer); t.textContent = id ? "ID " + id : ""; t.style.display = id ? "" : "none"; } }
   fillSel($('[data-k="gebaeude"]'), lists.gebaeude, state.kopf.gebaeude);
   const ks = $('[data-k="kunde"]');
   ks.innerHTML = Array.from({ length: 10 }, (_, i) => { const s = i === 0 ? "" : String.fromCharCode(64 + i); return `<option value="${i + 1}">${i + 1}. Kunde (…1${s}, …2${s})</option>`; }).join("");
@@ -1461,6 +1516,9 @@ function updateInfo() {
   const missTemp = state.rows.filter(r => !String(r.temp || "").trim()).length;
   if (n && missTemp) parts.push(`${missTemp} ohne Temperatur`);
   if (unsaved()) parts.push(`<span style="color:var(--warn)">● nicht gespeichert</span>`);
+  if ((state.freigabe || []).length) parts.push(`<span id="fgInfo"></span>`);
+  clearTimeout(window.__fgT); window.__fgT = setTimeout(async () => { const el = $("#fgInfo"); if (!el) return; const st = await freigabeStatus();
+    el.innerHTML = st.state === "ok" ? `<span style="color:var(--ok);font-weight:700">✓ freigegeben ${esc(st.f.code)}</span>` : st.state === "changed" ? `<span style="color:var(--warn);font-weight:700">⚠ geändert nach Freigabe</span>` : ""; }, 250);
   $("#abInfo").innerHTML = parts.join(" · ");
   $("#genBtn").disabled = !n;
   const done = state.rows.filter(r => !rowIssues(r).some(x => x.lvl === "err")).length, k = state.kopf;
@@ -1665,7 +1723,7 @@ async function startOver() {
   if (!v) return;
   if (v === "save") { if (await exportJson()) startOver(); return; }
   if (v === "all") { setJsonHandle(state.mode, null); const k = state.kopf; state = Object.assign(emptyState(), { mode: state.mode, kopf: { ...emptyKopf(), probenehmer: k.probenehmer, datum: k.datum, uebergabe: k.uebergabe || "Kurierdienst" } }); }
-  else { state.rows = []; state.source = null; }
+  else { state.rows = []; state.source = null; state.freigabe = []; }
   state.exportedAt = state.changedAt = 0; save(); renderAll();
   toast(v === "all" ? "Neu begonnen – leerer Kopf und leere Liste" : "Stellen geleert – Kopf bleibt");
 }
@@ -1707,28 +1765,41 @@ function probenehmerList() {
 }
 $("#kzBtn").addEventListener("click", async () => {
   const tplNames = T()?.info.lists.probenehmer || [];
-  const names = [...new Set([...tplNames, ...Object.keys(settings.kz)])];
-  const html = `<p class="muted small">Kürzel für die Probennummern. Beispiel: N → N1, N2 … beim 1. Kunden, N1A, N2A … beim 2. Kunden.</p>
-    <div class="kz">${names.map(n => `<span>${esc(n)}${(settings.added || []).includes(n) ? ` <button class="btn sm" data-del="${esc(n)}" title="entfernen" style="height:24px;padding:0 7px;margin-left:4px">✕</button>` : ""}</span><input class="in" data-kz="${esc(n)}" value="${esc(kuerzel(n))}" maxlength="4" style="text-align:center;font-weight:700">`).join("")}</div>
-    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><b style="font-size:13px">Probenehmer hinzufügen</b>
-      <div style="display:grid;grid-template-columns:1fr 70px;gap:8px;margin-top:6px"><input class="in" id="newPn" placeholder="Vorname Nachname"><input class="in" id="newKz" placeholder="Kürzel" maxlength="4" style="text-align:center;font-weight:700;text-transform:uppercase"></div>
-      <p class="muted small" style="margin-top:6px">Erscheint dann in der Probenehmer-Auswahl und im Formblatt.</p></div>`;
+  const names = [...new Set([...tplNames, ...Object.keys(settings.kz), ...Object.keys(settings.pid)])];
+  const F = settings.firma;
+  const row = n => `<div class="sdrow" data-n="${esc(n)}"><span class="sdn">${esc(n)}${(settings.added || []).includes(n) ? ` <button class="btn sm" data-del="${esc(n)}" title="entfernen" style="height:22px;padding:0 6px">✕</button>` : ""}</span>
+    <input class="in" data-kz value="${esc(kuerzel(n))}" maxlength="4" style="text-align:center;font-weight:700">
+    <input class="in" data-pid value="${esc(pidOf(n))}" inputmode="numeric" placeholder="–" style="text-align:center">
+    <input class="in" data-pin type="password" inputmode="numeric" autocomplete="new-password" placeholder="${settings.pins[n] ? "✓ gesetzt" : "neu"}" style="text-align:center"></div>`;
+  const html = `<div class="sdsec">Firma</div>
+    <div class="sdfirma"><label class="f">Name<input class="in" id="sfName" value="${esc(F.name)}"></label>
+      <label class="f">Straße<input class="in" id="sfStr" value="${esc(F.strasse)}"></label>
+      <label class="f">PLZ Ort<input class="in" id="sfOrt" value="${esc(F.ort)}"></label>
+      <label class="f">Kunden-ID Wasser BW<input class="in" id="sfWbw" value="${esc(F.wbwId)}" inputmode="numeric"></label></div>
+    <div class="sdsec">Probenehmer</div>
+    <div class="sdhead"><span>Name</span><span>Kürzel</span><span>ID Wasser BW</span><span>PIN (dieses Gerät)</span></div>
+    <div id="sdRows">${names.map(row).join("")}</div>
+    <div class="sdrow sdnew"><input class="in" id="newPn" placeholder="+ Vorname Nachname"><input class="in" id="newKz" placeholder="Kürzel" maxlength="4" style="text-align:center;font-weight:700;text-transform:uppercase"><input class="in" id="newPid" placeholder="ID" inputmode="numeric" style="text-align:center"><span></span></div>
+    <p class="muted small" style="margin-top:8px">Kürzel → Probennummern (N1, N2 … / N1A …). Die PIN braucht jeder für die elektronische Freigabe; sie wird nur als Prüfwert auf diesem Gerät gespeichert, nicht im Klartext.</p>`;
   const removed = new Set();
-  const res = await modal("Probenehmer und Kürzel", html, [{ label: "Abbrechen", value: null },
-    { label: "Speichern", cls: "primary", value: bg => ({ kz: Object.fromEntries([...bg.querySelectorAll("[data-kz]")].map(i => [i.dataset.kz, i.value.trim().toUpperCase()])),
-      name: bg.querySelector("#newPn").value.trim().replace(/\s+/g, " "), nkz: bg.querySelector("#newKz").value.trim().toUpperCase() }) }],
-    bg => bg.addEventListener("click", e => { const d = e.target.closest("[data-del]"); if (!d) return; removed.add(d.dataset.del); d.closest("span").nextElementSibling.remove(); d.closest("span").remove(); }));
+  const res = await modal("Stammdaten", html, [{ label: "Abbrechen", value: null },
+    { label: "Speichern", cls: "primary", value: bg => ({
+      firma: { name: bg.querySelector("#sfName").value.trim(), strasse: bg.querySelector("#sfStr").value.trim(), ort: bg.querySelector("#sfOrt").value.trim(), wbwId: bg.querySelector("#sfWbw").value.trim() },
+      rows: [...bg.querySelectorAll("#sdRows .sdrow")].map(r => ({ n: r.dataset.n, kz: r.querySelector("[data-kz]").value.trim().toUpperCase(), pid: r.querySelector("[data-pid]").value.trim(), pin: r.querySelector("[data-pin]").value.trim() })),
+      name: bg.querySelector("#newPn").value.trim().replace(/\s+/g, " "), nkz: bg.querySelector("#newKz").value.trim().toUpperCase(), npid: bg.querySelector("#newPid").value.trim() }) }],
+    bg => bg.addEventListener("click", e => { const d = e.target.closest("[data-del]"); if (!d) return; removed.add(d.dataset.del); d.closest(".sdrow").remove(); }));
   if (!res) return;
+  for (const r of res.rows) if (r.pin && !/^\d{4,8}$/.test(r.pin)) { toast(`PIN für ${r.n}: bitte 4–8 Ziffern.`, "warn"); return; }
+  settings.firma = res.firma;
   settings.added = settings.added || [];
-  for (const n of removed) { delete res.kz[n]; delete settings.kz[n]; settings.added = settings.added.filter(x => x !== n); }
-  settings.kz = Object.assign(settings.kz, res.kz);
+  for (const n of removed) { delete settings.kz[n]; delete settings.pid[n]; delete settings.pins[n]; settings.added = settings.added.filter(x => x !== n); }
+  for (const r of res.rows) { if (r.kz) settings.kz[r.n] = r.kz; settings.pid[r.n] = r.pid; if (r.pin) settings.pins[r.n] = await pinHash(r.n, r.pin); }
   if (res.name) {
     if (!res.nkz) { toast("Bitte ein Kürzel für den neuen Probenehmer angeben.", "warn"); return; }
-    settings.kz[res.name] = res.nkz; if (!settings.added.includes(res.name)) settings.added.push(res.name);
+    settings.kz[res.name] = res.nkz; settings.pid[res.name] = res.npid; if (!settings.added.includes(res.name)) settings.added.push(res.name);
   }
-  renderKopf();
-  try { localStorage.setItem(LS_SET, JSON.stringify(settings)); } catch (e) {}
-  assignNumbers(false); save(); renderRows(); renderNumPrev(); toast("Kürzel gespeichert", "ok");
+  saveSettings(); renderKopf();
+  assignNumbers(false); save(); renderRows(); renderNumPrev(); toast("Stammdaten gespeichert", "ok");
 });
 
 // ---------------------------------------------------------------- Dateien
@@ -1766,7 +1837,7 @@ async function importJson(f) {
         [{ label: "Abbrechen", value: null }, { label: "Erst speichern", value: "save" }, { label: "Ersetzen", value: "go", cls: "primary" }]);
       if (!v) return; if (v === "save" && !(await exportJson())) return;
     }
-    state = Object.assign(emptyState(), { mode: MODES[d.mode] ? d.mode : state.mode, kopf: Object.assign(emptyKopf(), d.kopf || {}), rows: d.rows.map(r => newRow({ ...r, id: "r" + (uid++) })), source: d.source || null });
+    state = Object.assign(emptyState(), { mode: MODES[d.mode] ? d.mode : state.mode, kopf: Object.assign(emptyKopf(), d.kopf || {}), rows: d.rows.map(r => newRow({ ...r, id: "r" + (uid++) })), source: d.source || null, freigabe: Array.isArray(d.freigabe) ? d.freigabe : [], ablaufAsked: !!d.ablaufAsked });
     state.exportedAt = Date.now(); state.changedAt = state.exportedAt - 1; persistNow(); updateInfo();
     setMode(state.mode, true); renderAll(true); toast(`${f.name}: ${state.rows.length} Stellen geladen`, "ok");
     setJsonHandle(state.mode, null);
@@ -1813,7 +1884,8 @@ async function saveFile(blob, name, kind) {
 }
 async function exportJson(saveAs) {
   const name = `${fileStem()}.json`, mode = state.mode;
-  const blob = new Blob([JSON.stringify({ app: APP.name, version: APP.version, exported: new Date().toISOString(), ...state, exportedAt: Date.now() }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ app: APP.name, version: APP.version, exported: new Date().toISOString(), ...state, exportedAt: Date.now(),
+    stammdaten: { firma: settings.firma, probenehmer: state.kopf.probenehmer, probenehmerId: pidOf(state.kopf.probenehmer), kuerzel: kuerzel(state.kopf.probenehmer) } }, null, 2)], { type: "application/json" });
   let ok = false, where = name;
   const h = saveAs ? null : await getJsonHandle(mode);
   if (h && h.name === name && await permOk(h)) {   // gleiche Datei wie beim Öffnen/letzten Speichern: direkt überschreiben
@@ -1848,13 +1920,92 @@ async function generateDocx(check) {
     if (errs.length && !(await modal("Noch nicht vollständig", `<p>Es fehlen noch Angaben:</p><ul class="small">${errs.slice(0, 10).map(x => `<li><b>${esc(x.where)}</b> – fehlt noch: ${esc(x.txts.join(", "))}</li>`).join("")}${errs.length > 10 ? `<li>… und ${errs.length - 10} weitere Stellen</li>` : ""}</ul><p>Trotzdem erzeugen?</p>`,
       [{ label: "Zurück", value: false }, { label: "Trotzdem erzeugen", value: true, cls: "primary" }]))) return;
   }
+  if (check) {
+    const st = await freigabeStatus();
+    if (st.state === "changed") {
+      const v = await modal("Nach der Freigabe geändert", `<p>Die Daten wurden nach der Freigabe (${dtDE(st.f.ts)}) geändert. Bitte die Änderung mit Grund freigeben – sonst stimmt der Prüfcode im Formblatt nicht.</p>`,
+        [{ label: "Abbrechen", value: null }, { label: "Ohne Freigabevermerk", value: "plain" }, { label: "Änderung freigeben", value: "fg", cls: "primary" }]);
+      if (!v) return; if (v === "fg" && !(await freigeben())) return; if (v === "plain") state.__noSig = true;
+    } else if (st.state === "none" && state.kopf.probenehmer && !allIssues().some(x => x.lvl === "err")) {
+      const v = await modal("Noch nicht freigegeben", `<p>Alle Angaben sind vollständig. Jetzt elektronisch freigeben? Dann steht im Formblatt der Freigabevermerk statt der Unterschrift.</p>`,
+        [{ label: "Abbrechen", value: null }, { label: "Ohne Freigabe erzeugen", value: "plain" }, { label: "Jetzt freigeben", value: "fg", cls: "primary" }]);
+      if (!v) return; if (v === "fg" && !(await freigeben())) return;
+    }
+  }
+  const sig = state.__noSig ? null : ((await freigabeStatus()).state === "ok" ? signatureLines() : null); delete state.__noSig;
   const btn = $("#genBtn"); btn.disabled = true; btn.textContent = "Erzeuge …";
   try {
-    const { blob, slots, pages } = await buildDocx(state.mode, state.kopf, state.rows);
+    const { blob, slots, pages } = await buildDocx(state.mode, state.kopf, state.rows, sig);
     const r = await saveFile(blob, `${fileStem()}.docx`, "docx"); if (r && r.ok === false) return;
     toast(`${M().doc} erzeugt – ${state.rows.length} Stellen auf ca. ${pages} Blatt (${slots} Zeilen, Rest leer aufgefüllt)`, "ok");
   } catch (e) { console.error(e); toast("Erzeugen fehlgeschlagen: " + e.message, "err"); }
   finally { btn.disabled = false; btn.innerHTML = '<i class="ic ic-doc"></i> Formblatt erzeugen (.docx)'; updateInfo(); }
+}
+
+// ---------------------------------------------------------------- Elektronische Freigabe (PIN + Prüfcode)
+const CONTENT_KEYS = ["probennr", "ort", "stelle", "uhrzeit", "wasserart", "zweck", "desinf", "ablauf", "temp", "konst", "ph", "lf", "mibi", "metalle", "mibiExtra", "vorort", "bemerkung"];
+function contentOf(st) {
+  return JSON.stringify({ mode: st.mode, kopf: Object.keys(st.kopf).sort().map(k => [k, st.kopf[k] ?? ""]), rows: st.rows.map(r => CONTENT_KEYS.map(k => r[k] ?? "")) });
+}
+async function sha256hex(t) {
+  try { if (crypto && crypto.subtle) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); } } catch (e) {}
+  let h = 0x811c9dc5, g = 0x01000193; for (let i = 0; i < t.length; i++) { h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0; g = Math.imul(g ^ t.charCodeAt(i), 2246822519) >>> 0; }
+  return (h.toString(16).padStart(8, "0") + g.toString(16).padStart(8, "0"));
+}
+async function pruefcode(st = state) { const h = (await sha256hex(contentOf(st))).toUpperCase(); return h.slice(0, 4) + "-" + h.slice(4, 8); }
+const pinHash = (name, pin) => sha256hex(`nova-pn|${name}|${pin}`);
+const lastFreigabe = () => (state.freigabe || []).slice(-1)[0] || null;
+async function freigabeStatus() { const f = lastFreigabe(); if (!f) return { state: "none" }; const code = await pruefcode(); return { state: code === f.code ? "ok" : "changed", f, code }; }
+const dtDE = iso => { const d = new Date(iso); return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+async function freigeben() {
+  const name = state.kopf.probenehmer;
+  if (!name) { toast("Bitte zuerst im Kopf den Probenehmer wählen.", "warn"); return false; }
+  const st = await freigabeStatus();
+  if (st.state === "ok") { toast("Bereits freigegeben – seitdem nichts geändert."); return true; }
+  const change = st.state === "changed";
+  if (!settings.pins[name]) {
+    const v = await modal("Persönliche PIN festlegen", `<p>Für <b>${esc(name)}</b> ist auf diesem Gerät noch keine PIN hinterlegt. Bitte jetzt einmal festlegen (4–8 Ziffern).</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><input class="in" id="p1" type="password" inputmode="numeric" placeholder="PIN" style="height:46px;font-size:18px;text-align:center"><input class="in" id="p2" type="password" inputmode="numeric" placeholder="wiederholen" style="height:46px;font-size:18px;text-align:center"></div>`,
+      [{ label: "Abbrechen", value: null }, { label: "PIN speichern", cls: "primary", value: bg => [bg.querySelector("#p1").value.trim(), bg.querySelector("#p2").value.trim()] }]);
+    if (!v) return false;
+    if (!/^\d{4,8}$/.test(v[0]) || v[0] !== v[1]) { toast("PIN: 4–8 Ziffern, beide Eingaben gleich.", "warn"); return false; }
+    settings.pins[name] = await pinHash(name, v[0]); saveSettings();
+  }
+  const errs = groupIssues(allIssues().filter(x => x.lvl === "err"));
+  const code = await pruefcode(), pid = pidOf(name);
+  const v = await modal(change ? "Änderung freigeben" : "Elektronisch freigeben", `
+    <p><b>${esc(name)}</b>${pid ? ` <span class="pidtag">ID ${esc(pid)}</span>` : ""} · ${esc(M().label)} · ${state.rows.length} Stellen</p>
+    ${change ? `<p class="small" style="margin-top:6px">Freigegeben am ${dtDE(st.f.ts)} mit Prüfcode <code>${esc(st.f.code)}</code> – seitdem geändert, neuer Prüfcode <code>${esc(code)}</code>.</p>
+      <label class="f" style="margin-top:10px">Grund der Änderung (Pflicht)<textarea class="in" id="fgGrund" rows="2" placeholder="z. B. Tippfehler Temperatur N3 korrigiert"></textarea></label>` : `<p class="small" style="margin-top:6px">Prüfcode der Daten: <code>${esc(code)}</code></p>`}
+    ${errs.length ? `<p class="small" style="color:var(--warn);font-weight:700;margin-top:8px">⚠ Es fehlen noch Angaben bei ${errs.length} ${errs.length === 1 ? "Eintrag" : "Einträgen"}.</p>` : ""}
+    <label class="f" style="margin-top:10px">Deine PIN<input class="in" id="fgPin" type="password" inputmode="numeric" autocomplete="off" style="height:48px;font-size:20px;text-align:center;letter-spacing:.3em"></label>
+    <p class="muted small" style="margin-top:8px">Mit der Freigabe bestätigst du die Angaben. Jede spätere Änderung wird mit Grund, Zeit und neuem Prüfcode festgehalten.</p>`,
+    [{ label: "Abbrechen", value: null }, { label: change ? "Änderung freigeben" : "Freigeben", cls: "primary", value: bg => ({ pin: bg.querySelector("#fgPin").value.trim(), grund: (bg.querySelector("#fgGrund")?.value || "").trim() }) }]);
+  if (!v) return false;
+  if (change && !v.grund) { toast("Bitte einen Grund für die Änderung angeben.", "warn"); return false; }
+  if ((await pinHash(name, v.pin)) !== settings.pins[name]) { toast("PIN falsch.", "err"); return false; }
+  state.freigabe = [...(state.freigabe || []), { typ: change ? "aenderung" : "freigabe", name, pid, ts: new Date().toISOString(), code: await pruefcode(), grund: change ? v.grund : "" }];
+  save(); updateInfo(); toast(change ? "Änderung freigegeben" : "Elektronisch freigegeben", "ok");
+  return true;
+}
+// Zeilen für das Feld „Unterschrift PN“ im Formblatt
+function signatureLines() {
+  const fl = state.freigabe || []; if (!fl.length) return null;
+  const f0 = fl.find(x => x.typ === "freigabe") || fl[0], last = fl[fl.length - 1];
+  const lines = ["Elektronisch freigegeben:", `${f0.name}${f0.pid ? " (ID " + f0.pid + ")" : ""}`, `${dtDE(f0.ts)} · Prüfcode ${f0.code}`];
+  if (last !== f0) { lines.push(`Geändert ${dtDE(last.ts)} · Code ${last.code}`); if (last.grund) lines.push("Grund: " + (last.grund.length > 46 ? last.grund.slice(0, 45) + "…" : last.grund)); }
+  return lines;
+}
+async function renderFreigabeBox() {
+  const box = $("#fgBox"); if (!box) return;
+  const st = await freigabeStatus(), fl = state.freigabe || [];
+  const hist = fl.length > 1 ? `<div class="hist">${fl.map(x => `${x.typ === "freigabe" ? "Freigabe" : "Änderung"} ${dtDE(x.ts)} · ${esc(x.name)} · <code>${esc(x.code)}</code>${x.grund ? " · Grund: " + esc(x.grund) : ""}`).join("<br>")}</div>` : "";
+  if (st.state === "none") box.innerHTML = `<div class="fgcard none"><b>Noch nicht freigegeben.</b> Nach der Probenahme mit deiner PIN freigeben – im Formblatt steht dann statt der Unterschrift der Freigabevermerk mit Prüfcode.
+    <button class="btn primary" data-fg><i class="ic ic-sign"></i> Elektronisch freigeben</button></div>`;
+  else if (st.state === "ok") box.innerHTML = `<div class="fgcard ok">✓ <b>Elektronisch freigegeben</b> · ${esc(st.f.name)}${st.f.pid ? " (ID " + esc(st.f.pid) + ")" : ""} · ${dtDE(st.f.ts)} · Prüfcode <code>${esc(st.f.code)}</code>${hist}</div>`;
+  else box.innerHTML = `<div class="fgcard changed">⚠ <b>Nach der Freigabe geändert.</b> Freigegeben ${dtDE(st.f.ts)} mit <code>${esc(st.f.code)}</code>, aktueller Prüfcode <code>${esc(st.code)}</code>.${hist}
+    <button class="btn primary" data-fg><i class="ic ic-sign"></i> Änderung freigeben (mit Grund)</button></div>`;
+  const b = box.querySelector("[data-fg]"); if (b) b.onclick = async () => { if (await freigeben()) { renderSheet(); } };
 }
 
 // ---------------------------------------------------------------- Prüfung: vergessene Kreuze & Werte
@@ -2294,7 +2445,7 @@ function renderSheet() {
     $("#sheetTitle").textContent = "Prüfen & speichern"; $("#sheetSub").textContent = `${M().label} · ${n} Stellen · ${M().doc}`;
     const item = x => `<div class="issue ${x.lvl}" data-go="${x.idx}"><span>${x.lvl === "err" ? "⛔" : "⚠️"}</span><span><b>${esc(x.where)}</b> · ${x.lvl === "err" ? "fehlt noch: " : ""}${esc(x.txts.join(", "))}</span></div>`;
     const ge = groupIssues(errs), gw = groupIssues(warns);
-    body.innerHTML = (errs.length ? `<div class="sec">Noch offen – ${ge.length} ${ge.length === 1 ? "Eintrag" : "Einträge"} (antippen)</div>${ge.map(item).join("")}` : `<div class="okbox">✓ Alle Kreuze und Werte vollständig</div>`)
+    body.innerHTML = `<div id="fgBox"></div>` + (errs.length ? `<div class="sec">Noch offen – ${ge.length} ${ge.length === 1 ? "Eintrag" : "Einträge"} (antippen)</div>${ge.map(item).join("")}` : `<div class="okbox">✓ Alle Kreuze und Werte vollständig</div>`)
       + (warns.length ? `<div class="sec">Hinweise</div>${gw.map(item).join("")}` : "")
       + reviewHtml()
       + (unsaved() ? `<div class="unsaved">● Änderungen sind auf dem Handy gesichert, aber noch nicht als Datei gespeichert.</div>` : "")
@@ -2302,6 +2453,7 @@ function renderSheet() {
          <button class="btn" id="shGen">📄 Formblatt erzeugen (.docx)</button></div>
          <p class="muted small" style="margin-top:12px">Speichern öffnet am Handy das Teilen-Menü: dort „In Dateien sichern“ (iPhone) bzw. OneDrive wählen.</p>`;
     $("#shSave").onclick = async () => { await exportJson(); renderSheet(); };
+    renderFreigabeBox();
     $("#shGen").onclick = () => generateDocx(true);
   }
 }
